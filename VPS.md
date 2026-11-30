@@ -4,10 +4,10 @@ A aplicação usa React com JavaScript e Vite, uma API Express e um MongoDB com 
 
 ## Subir na VPS com GHCR e Atlas
 
-O Silvio recebe `compose.vps.yaml`, `.env.example` e o SHA completo da versão publicado no GitHub Actions. O Compose usa `ghcr.io/thz081/intergil-web` e `ghcr.io/thz081/intergil-api`. As duas imagens têm a mesma tag e foram montadas para `linux/amd64`. Em atualizações que usam o mesmo Compose, altere a tag no `.env` e repita os comandos. Para voltar, use o Compose e o SHA da versão anterior.
+O Silvio recebe `compose.vps.yaml` e o SHA completo da versão publicado no GitHub Actions. O Compose usa `ghcr.io/thz081/intergil-web` e `ghcr.io/thz081/intergil-api`. As duas imagens têm a mesma tag e foram montadas para `linux/amd64`. Em atualizações que usam o mesmo Compose, altere a tag no `.env` e repita os comandos. Para voltar, use o Compose e o SHA da versão anterior.
 
 1. No Atlas, autorize o IP público de saída da VPS em **Network Access** e crie um usuário da aplicação com acesso de leitura e escrita ao banco `intergil2026`. Copie a string de conexão do próprio Atlas. A API usa `intergil2026`. A coleção antiga permanece na base `test`.
-2. Na VPS, execute `umask 077` e `cp .env.example .env` apenas na primeira instalação. No `.env`, preencha `MONGO_URI` com a string do Atlas, `INTERGIL_VERSAO` com o SHA e `JWT_SECRET` com o resultado de `openssl rand -hex 48`. Use um canal privado para a URI. O ZIP de entrega acompanha apenas o modelo de variáveis.
+2. Na VPS, execute `umask 077` e crie o arquivo `.env` na primeira instalação. No Dokploy, preencha as mesmas variáveis na aba Environment. No `.env`, preencha `MONGO_URI` com a string do Atlas, `INTERGIL_VERSAO` com o SHA e `JWT_SECRET` com o resultado de `openssl rand -hex 48`. Use um canal privado para a URI.
 3. Se os pacotes estiverem privados, entre em `ghcr.io` com o GitHub do operador autorizado e um token com `read:packages`, fornecido via `docker login ghcr.io --password-stdin -u USUARIO`. Pacotes públicos admitem download anônimo. [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
 4. No proxy HTTPS do Silvio, encaminhe `intergil.etegilrodrigues.com.br` para `127.0.0.1:8086`, incluindo o WebSocket e o limite de upload descritos abaixo.
 

@@ -45,7 +45,7 @@ const loginMonitor = async (req, res) => {
         const user = { id: monitor._id, nome: aluno?.nome || monitor.nome, role: 'monitor' };
         if (monitor.agrTv) {
             user.agrTv = true;
-            user.temModalidades = (monitor.modalidadesIds?.length ?? Number(Boolean(monitor.modalidadeId))) > 0;
+            user.temModalidades = monitor.todasModalidades === true || (monitor.modalidadesIds?.length ?? Number(Boolean(monitor.modalidadeId))) > 0;
         }
         const sessao = aluno ? { ...user, alunoId: String(aluno._id), versaoAcesso: aluno.versaoAcesso } : user;
         const token = jwt.sign(sessao, JWT_SECRET, { expiresIn: '1d' });

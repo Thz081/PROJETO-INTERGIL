@@ -1,10 +1,12 @@
 export const normalizar = texto => String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const turmaDe = aluno => aluno.turma?.replace(/[ºª]/g, '°').trim().replace(/\s+/g, ' ') || 'Sem turma';
 
+export const rotuloSexo = sexo => ({ F: 'Feminino', M: 'Masculino' })[sexo] || '';
+
 const ordenacao = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
 const dataLocal = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Fortaleza' });
-const cabecalhoGeral = ['Turma', 'Aluno', 'Matrícula', 'Situação', 'Modalidades', 'Total de modalidades', 'Data'];
-const cabecalhoMonitoria = ['Turma', 'Aluno', 'Modalidade', 'Formato'];
+const cabecalhoGeral = ['Turma', 'Aluno', 'Matrícula', 'Sexo', 'Situação', 'Modalidades', 'Total de modalidades', 'Data'];
+const cabecalhoMonitoria = ['Turma', 'Aluno', 'Sexo', 'Modalidade', 'Formato'];
 
 const codigosDoAluno = aluno => [...new Set((aluno.inscricao?.modalidades || []).map(String))];
 const slugArquivo = texto => normalizar(texto).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -53,6 +55,7 @@ function linhasGerais(alunos, catalogo) {
     const data = aluno.inscricao?.data_inscricao && new Date(aluno.inscricao.data_inscricao);
     return {
       Turma: turmaDe(aluno), Aluno: aluno.nome, Matrícula: String(aluno.n_inscricao ?? ''),
+      Sexo: rotuloSexo(aluno.sexo),
       Situação: aluno.inscricao ? 'Inscrito' : 'Pendente',
       Modalidades: codigosDoAluno(aluno).map(codigo => nomeDaEscolha(codigo, catalogo)).join(', '),
       'Total de modalidades': aluno.inscricao?.pontuacaoTotal ?? '',
@@ -72,12 +75,12 @@ function nomeDaAba(nome, usadas) {
   return candidato;
 }
 
-export function gerarRelatorio(XLSX, { alunos, catalogo, geral, turmas, modalidade, formato, turmaAtiva }) {
+export function gerarRelatorio(XLSX, { alunos, catalogo, geral, turmas, modalidade, formato, turmaAtiva, sexo }) {
   const livro = XLSX.utils.book_new();
   const usadas = new Set();
   const monitoria = Boolean(modalidade && !geral);
   const header = monitoria ? cabecalhoMonitoria : cabecalhoGeral;
-  const larguras = monitoria ? [16, 44, 32, 32] : [16, 42, 14, 14, 64, 22, 16];
+  const larguras = monitoria ? [16, 44, 14, 32, 32] : [16, 42, 14, 14, 14, 64, 22, 16];
 
   function adicionar(nome, dados) {
     const aba = XLSX.utils.json_to_sheet(dados, { header: [...header] });
@@ -90,7 +93,7 @@ export function gerarRelatorio(XLSX, { alunos, catalogo, geral, turmas, modalida
     const porFormato = new Map(modalidade.formatos.map(item => [item.formato, []]));
     const linhas = ordenarLinhas(alunos.flatMap(aluno => escolhasDaModalidade(aluno, modalidade, formato, catalogo)
       .map(escolha => ({
-        Turma: turmaDe(aluno), Aluno: aluno.nome, Modalidade: escolha.modalidade, Formato: escolha.formato || 'Geral'
+        Turma: turmaDe(aluno), Aluno: aluno.nome, Sexo: rotuloSexo(aluno.sexo), Modalidade: escolha.modalidade, Formato: escolha.formato || 'Geral'
       }))));
     adicionar('Inscritos', linhas);
     if (!formato) {
@@ -116,7 +119,7 @@ export function gerarRelatorio(XLSX, { alunos, catalogo, geral, turmas, modalida
   }
 
   const nomeFormato = modalidade?.formatos.find(item => item.codigo === formato)?.formato;
-  const sufixo = [modalidade?.nome, nomeFormato, turmaAtiva].filter(Boolean).map(slugArquivo).filter(Boolean).join('_');
+  const sufixo = [modalidade?.nome, nomeFormato, turmaAtiva, rotuloSexo(sexo)].filter(Boolean).map(slugArquivo).filter(Boolean).join('_');
   const arquivo = geral ? 'Relatorio_Intergil_2026.xlsx' : 'Intergil_2026_' + (sufixo || 'selecao') + '.xlsx';
   return { livro, arquivo };
 }

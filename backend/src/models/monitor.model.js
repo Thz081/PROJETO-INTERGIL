@@ -17,6 +17,7 @@ const monitorSchema = new mongoose.Schema(
         },
         alunoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Aluno' },
         agrTv: { type: Boolean, default: false },
+        todasModalidades: { type: Boolean, default: false },
         modalidadeId: {
             type: String,
         },

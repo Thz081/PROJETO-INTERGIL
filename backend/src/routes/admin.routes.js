@@ -62,7 +62,7 @@ router.get('/alunos', async (_req, res) => {
   const Inscricao = require('../models/inscricao.model');
   const alunos = await Aluno.aggregate([
     { $match: { ativo: { $ne: false } } },
-    { $project: { nome: 1, n_inscricao: 1, turma: 1 } },
+    { $project: { nome: 1, n_inscricao: 1, turma: 1, sexo: 1 } },
     { $lookup: {
       from: Inscricao.collection.name, localField: '_id', foreignField: 'aluno', as: 'registros',
       pipeline: [{ $project: { modalidades: 1, pontuacaoTotal: 1, data_inscricao: 1 } }]

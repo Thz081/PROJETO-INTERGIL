@@ -24,7 +24,7 @@ function rota(fn) {
 
 async function escopoMonitor(req, res, next) {
   const monitor = await Monitor.findById(req.user.id)
-    .select('modalidadesIds modalidadeId restricoesFormato alunoId matricula agrTv').lean();
+    .select('modalidadesIds modalidadeId restricoesFormato alunoId matricula agrTv todasModalidades').lean();
   if (!monitor) return res.status(401).json({ message: 'Sessão expirada. Entre novamente.' });
   if (monitor.alunoId && (req.user.alunoId !== String(monitor.alunoId) || req.user.versaoAcesso == null ||
       !await Aluno.exists({ _id: monitor.alunoId, n_inscricao: monitor.matricula,
@@ -38,9 +38,11 @@ async function escopoMonitor(req, res, next) {
       ? { _id: Number(monitor.modalidadeId) } : { slug: monitor.modalidadeId }).select('_id').lean();
     ids = legado ? [legado._id] : [];
   }
-  req.modalidadesMonitor = (ids || []).slice(0, 3);
+  req.modalidadesMonitor = monitor.todasModalidades === true
+    ? await Modalidade.distinct('_id')
+    : (ids || []).slice(0, 3);
   req.monitorAgrTv = monitor.agrTv === true;
-  req.formatosMonitor = new Map((monitor.restricoesFormato || []).map(item => [item.modalidadeId, item.formatos]));
+  req.formatosMonitor = new Map((monitor.todasModalidades === true ? [] : monitor.restricoesFormato || []).map(item => [item.modalidadeId, item.formatos]));
   next();
 }
 

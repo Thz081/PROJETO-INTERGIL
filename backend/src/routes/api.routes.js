@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const arquivoEditalGeral = require('../config/edital-geral');
+const editais = require('../config/edital-geral');
 
 // Controllers
 const { getModalidades, getModalidadeBySlug, validarInscricao, getMomentos } = require('../controllers/modalidade.controller.js');
@@ -22,13 +22,16 @@ router.get('/config', getConfig);
 router.get('/hall', hallController.getHall); // <--- NOVO
 
 // Edital Download
-router.get('/edital-geral', (_req, res, next) => {
+const baixarEdital = (arquivo, nome) => (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
-  res.download(arquivoEditalGeral, 'Edital-geral-Intergil-2026.pdf', (erro) => {
+  res.download(arquivo, nome, (erro) => {
     if (!erro) return;
     if (!res.headersSent && erro.status === 404) return res.status(404).send('Edital ainda não publicado.');
     next(erro);
   });
-});
+};
+
+router.get('/edital-geral', baixarEdital(editais.geral, 'Edital-geral-Intergil-2026.pdf'));
+router.get('/edital-wo', baixarEdital(editais.wo, 'Edital-geral-WO-Intergil-2026.pdf'));
 
 module.exports = router;

@@ -126,6 +126,9 @@ export default function AdminDashboard() {
       <Publicacao tipo="pdf" titulo="Edital geral" legenda="O PDF publicado pode ser baixado na página inicial."
         endpoint="/admin/upload-edital-geral" campo="editalGeral"
         publicado={config.editalDisponivel && api.defaults.baseURL + '/edital-geral'}/>
+      <Publicacao tipo="pdf" titulo="Edital geral de W.O." legenda="O PDF publicado aparece junto ao edital geral na página inicial."
+        endpoint="/admin/upload-edital-wo" campo="editalWo"
+        publicado={config.editalWoDisponivel && api.defaults.baseURL + '/edital-wo'}/>
       <Publicacao tipo="imagem" titulo="Cartaz" legenda="Arte completa usada na abertura da página inicial."
         endpoint="/admin/config/logo" campo="logo" destino="cartaz" publicado={config.logoUrl}/>
       <Publicacao tipo="imagem" titulo="Logo do cabeçalho" legenda="Use uma imagem horizontal, legível em tamanho pequeno."

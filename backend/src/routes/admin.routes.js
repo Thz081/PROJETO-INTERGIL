@@ -19,6 +19,7 @@ const {
   getLogs,
   getAllInscricoes,
   uploadEditalGeral,
+  uploadEditalWo,
   getAllMomentosAdmin,
   createMomento,
   deleteMomento
@@ -81,6 +82,8 @@ router.post(
   uploadGeral.single('editalGeral'), verificarPDF,
   uploadEditalGeral
 );
+
+router.post('/upload-edital-wo', uploadGeral.single('editalWo'), verificarPDF, uploadEditalWo);
 
 // === ROTA DE MOMENTOS (GALERIA) ===
 router.route('/momentos')

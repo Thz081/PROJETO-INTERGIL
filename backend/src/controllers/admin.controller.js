@@ -1,8 +1,9 @@
 // Arquivo: InterDoZero/src/controllers/admin.controller.js
 // VERSÃO 3.3 - CORREÇÃO PATH MOMENTOS
 
+const { basename } = require('node:path');
 const { rename } = require('node:fs/promises');
-const arquivoEditalGeral = require('../config/edital-geral');
+const editais = require('../config/edital-geral');
 const Sala = require('../models/sala.model');
 const LogAcao = require('../models/logAcao.model');
 const Inscricao = require('../models/inscricao.model');
@@ -136,33 +137,22 @@ const getAllInscricoes = async (req, res) => {
   }
 };
 
-// === UPLOAD EDITAL GERAL ===
-const uploadEditalGeral = async (req, res) => {
+const uploadEdital = (destino, titulo) => async (req, res) => {
+  if (!req.file || req.file.mimetype !== 'application/pdf') {
+    return res.status(400).json({ message: 'Envie um PDF.' });
+  }
   try {
-    if (!req.file) {
-      return res.status(400).json({ message: 'Nenhum arquivo .pdf foi enviado.' });
-    }
-  
-    if (req.file.mimetype !== 'application/pdf') return res.status(400).json({ message: 'Envie um PDF.' });
-    await rename(req.file.path, arquivoEditalGeral);
-    const filePath = 'arquivos/EDITAL_GERAL_2026.pdf';
-  
-    await LogAcao.create({
-      autor: getAutorLog(req),
-      acao: `Fez upload do novo Edital Geral (arquivo: ${req.file.filename})`
-    });
-  
-    res.status(200).json({
-      message: 'Edital Geral enviado com sucesso!',
-      filePath: `/${filePath}` 
-    });
-    
-  } catch (error) {
-    console.error("Erro ao salvar Edital Geral:", error);
-    res.status(500).json({ message: "Erro no servidor ao salvar Edital Geral." });
+    await rename(req.file.path, destino);
+    await LogAcao.create({ autor: getAutorLog(req), acao: `Publicou ${titulo}` });
+    res.json({ message: 'Edital enviado com sucesso.', filePath: '/arquivos/' + basename(destino) });
+  } catch (erro) {
+    console.error('Erro ao publicar edital:', erro);
+    res.status(500).json({ message: 'Não foi possível publicar o edital.' });
   }
 };
 
+const uploadEditalGeral = uploadEdital(editais.geral, 'o edital geral');
+const uploadEditalWo = uploadEdital(editais.wo, 'o edital geral de W.O.');
 
 // --- GET MOMENTOS ---
 const getAllMomentosAdmin = async (req, res) => {
@@ -244,6 +234,7 @@ module.exports = {
   getAllInscricoes,
   getLogs,
   uploadEditalGeral,
+  uploadEditalWo,
   getAllMomentosAdmin,
   createMomento,
   deleteMomento

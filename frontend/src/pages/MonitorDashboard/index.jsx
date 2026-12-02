@@ -1,4 +1,5 @@
 import React from 'react';
+import ListasInscritos from './ListasInscritos';
 import { Link } from 'react-router-dom';
 import { FaArrowRight, FaClock, FaLink } from 'react-icons/fa';
 
@@ -17,5 +18,6 @@ export default function MonitorDashboard() {
         <FaArrowRight aria-hidden="true"/>
       </Link>
     </div>
+    <ListasInscritos/>
   </>;
 }

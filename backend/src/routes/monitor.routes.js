@@ -6,6 +6,7 @@ const {
   addHorario,
   deleteHorario, editarHorario,
   getModalidadesParaLinks,
+  getListasInscritos,
   updateLink,
   uploadEdital, uploadChaveamento, escopoMonitor
 } = require('../controllers/monitor.controller.js');
@@ -23,6 +24,7 @@ router.use(protect, isMonitor, escopoMonitor);
 router.route('/horarios').get(getHorarios).post(addHorario);
 router.route('/horarios/:modId/:horarioId').put(editarHorario).delete(deleteHorario);
 router.get('/modalidades-para-links', getModalidadesParaLinks);
+router.get('/listas-inscritos', getListasInscritos);
 router.post('/links', updateLink);
 
 // ROTA DE UPLOAD (Agora vai funcionar)

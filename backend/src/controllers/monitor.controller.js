@@ -4,6 +4,8 @@ const Modalidade = require('../models/modalidade.model');
 const Monitor = require('../models/monitor.model');
 const Aluno = require('../models/aluno.model');
 const LogAcao = require('../models/logAcao.model');
+const Inscricao = require('../models/inscricao.model');
+const { liberaListasEm, listasLiberadas, formatosAutorizados, linhasDeInscritos } = require('../edicao/listas-monitoria');
 
 function erro(status, message) {
   throw Object.assign(new Error(message), { status });
@@ -139,6 +141,36 @@ const deleteHorario = rota(async (req, res) => {
   res.json({ message: 'Horário apagado.' });
 });
 
+const getListasInscritos = rota(async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const agora = Date.now();
+  const liberada = listasLiberadas(agora);
+  const { modalidade, formato } = req.query;
+
+  if (modalidade === undefined) {
+    const lista = await Modalidade.find({ _id: { $in: req.modalidadesMonitor } }).select('nome submodalidades.nome')
+      .collation({ locale: 'pt' }).sort('nome').lean();
+    return res.json({ liberaListasEm, agora, liberada, modalidades: lista.map(item => ({
+      id: item._id, nome: item.nome, formatos: formatosAutorizados(item, req.formatosMonitor.get(item._id))
+    })).filter(item => item.formatos.length) });
+  }
+  if (!liberada) erro(423, 'As listas serão liberadas em 3 de dezembro, às 7h30.');
+  if (typeof modalidade !== 'string' || (formato !== undefined && typeof formato !== 'string'))
+    erro(400, 'Selecione uma modalidade e um formato válidos.');
+
+  const id = modalidadePermitida(req, modalidade);
+  const item = await Modalidade.findById(id).select('nome submodalidades.nome').lean();
+  if (!item) erro(404, 'Modalidade não encontrada.');
+  const formatos = formatosAutorizados(item, req.formatosMonitor.get(id));
+  const selecionados = formato === undefined ? formatos : formatos.filter(opcao => opcao.codigo === formato);
+  if (!selecionados.length) erro(403, 'Este formato não está atribuído à sua monitoria.');
+
+  const inscricoes = await Inscricao.find({ modalidades: { $in: selecionados.map(opcao => opcao.codigo) } })
+    .select('aluno turmaOrigem modalidades').populate({ path: 'aluno', select: 'nome turma', match: { ativo: { $ne: false } } }).lean();
+  res.json({ modalidade: item.nome, formatos: selecionados.map(opcao => opcao.nome),
+    linhas: linhasDeInscritos(inscricoes, selecionados) });
+});
+
 const getModalidadesParaLinks = rota(async (req, res) => {
   const modalidades = await Modalidade.find({ _id: { $in: req.modalidadesMonitor } })
     .select('nome categoria linkEdital linkChaveamento submodalidades').sort('_id').lean();
@@ -181,6 +213,6 @@ const uploadDocumento = tipo => rota(async (req, res) => {
 });
 
 module.exports = {
-  escopoMonitor, getHorarios, addHorario, deleteHorario, editarHorario, getModalidadesParaLinks, updateLink,
+  escopoMonitor, getHorarios, addHorario, deleteHorario, editarHorario, getModalidadesParaLinks, getListasInscritos, updateLink,
   uploadEdital: uploadDocumento('edital'), uploadChaveamento: uploadDocumento('chaveamento')
 };

@@ -102,6 +102,20 @@ router.put(
     updateLogo
 );
 
+router.get('/modalidades/editais-pendentes', async (_req, res, next) => {
+  try {
+    const Modalidade = require('../models/modalidade.model');
+    const Monitor = require('../models/monitor.model');
+    const { listarEditaisPendentes } = require('../edicao/editais-pendentes');
+    const [modalidades, monitores] = await Promise.all([
+      Modalidade.find().select('nome slug categoria linkEdital submodalidades.nome submodalidades.edital').lean(),
+      Monitor.find().select('nome matricula todasModalidades modalidadesIds modalidadeId restricoesFormato').lean()
+    ]);
+    res.set('Cache-Control', 'no-store').json(listarEditaisPendentes(modalidades, monitores));
+  } catch (erro) {
+    next(erro);
+  }
+});
 router.get('/modalidades/categorias', gestaoController.categorias);
 
 router.post(

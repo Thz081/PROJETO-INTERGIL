@@ -7,7 +7,7 @@ export default function RelatorioWo() {
   const [relatorio, setRelatorio] = useState(null);
   const [turma, setTurma] = useState('');
   const [genero, setGenero] = useState('');
-  const [situacao, setSituacao] = useState('');
+  const [situacao, setSituacao] = useState('Equipe incompleta');
   const [erro, setErro] = useState('');
   const [tentativa, tentar] = useState(0);
   const [exportando, setExportando] = useState(false);
@@ -20,16 +20,19 @@ export default function RelatorioWo() {
     return () => controller.abort();
   }, [tentativa]);
 
-  const selecionadas = (relatorio || []).filter(sala => !turma || sala.chave === turma)
+  const selecionar = salas => salas.filter(sala => !turma || sala.chave === turma)
     .map(sala => ({ ...sala, pendencias: sala.pendencias.filter(item =>
       (!genero || item.genero === genero) && (!situacao || item.situacao === situacao)) }));
+  const selecionadas = selecionar(relatorio || []);
   const total = selecionadas.reduce((soma, sala) => soma + sala.pendencias.length, 0);
 
   async function baixar() {
     setExportando(true);
     setErro('');
     try {
-      await baixarRelatorioWo(selecionadas);
+      const { data } = await api.get('/admin/inscricoes/relatorio-wo');
+      setRelatorio(data);
+      await baixarRelatorioWo(selecionar(data));
     } catch {
       setErro('Não foi possível baixar a planilha. Tente novamente.');
     } finally {

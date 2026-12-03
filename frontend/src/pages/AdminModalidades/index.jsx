@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FaEdit, FaPlus, FaTrash } from 'react-icons/fa';
 import api, { assetURL } from '../../api';
 import ArquivoCampo from '../../components/ArquivoCampo';
-import EditaisPendentes from './EditaisPendentes';
+import DocumentosPendentes from './DocumentosPendentes';
 import './style.css';
 
 const vazio = () => ({ nome: '', categoria: '', limite: '', maxEscolhas: 1, formatos: [] });
@@ -122,7 +122,7 @@ export default function AdminModalidades() {
 
   return <>
     <header className="admin-header-bar"><h2>Modalidades</h2></header>
-    <EditaisPendentes/>
+    <DocumentosPendentes/>
     <section className="admin-card modalidade-editor" ref={formRef}>
       <div className="painel-linha painel-linha-entre">
         <h3>{edicao ? `Editar ${edicao.nome}` : 'Nova modalidade'}</h3>

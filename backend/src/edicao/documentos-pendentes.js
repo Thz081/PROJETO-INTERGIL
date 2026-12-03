@@ -1,7 +1,13 @@
 const ordenacao = new Intl.Collator('pt-BR', { sensitivity: 'base' });
 const publicado = valor => typeof valor === 'string' && valor.trim() !== '' && valor.trim() !== '#';
 
-function listarEditaisPendentes(modalidades, monitores) {
+const camposDocumento = {
+  edital: { geral: 'linkEdital', formato: 'edital' },
+  chaveamento: { geral: 'linkChaveamento', formato: 'chaveamento' }
+};
+
+function listarDocumentosPendentes(modalidades, monitores, tipo) {
+  const campos = camposDocumento[tipo];
   const responsaveis = new Map();
   const porSlug = new Map(modalidades.map(modalidade => [modalidade.slug, modalidade._id]));
   for (const monitor of monitores) {
@@ -19,10 +25,10 @@ function listarEditaisPendentes(modalidades, monitores) {
   }
 
   return modalidades.flatMap(modalidade => {
-    if (publicado(modalidade.linkEdital)) return [];
+    if (publicado(modalidade[campos.geral])) return [];
     const formatos = modalidade.submodalidades || [];
     const faltam = formatos.length
-      ? formatos.filter(formato => !publicado(formato.edital)).map(formato => formato.nome)
+      ? formatos.filter(formato => !publicado(formato[campos.formato])).map(formato => formato.nome)
       : ['Geral'];
     if (!faltam.length) return [];
     const monitoresDaModalidade = responsaveis.get(modalidade._id) || [];
@@ -39,4 +45,4 @@ function listarEditaisPendentes(modalidades, monitores) {
   }).sort((a, b) => ordenacao.compare(a.categoria, b.categoria) || ordenacao.compare(a.modalidade, b.modalidade));
 }
 
-module.exports = { listarEditaisPendentes };
+module.exports = { camposDocumento, listarDocumentosPendentes };

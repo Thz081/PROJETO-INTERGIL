@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { listarEditaisPendentes } = require('../src/edicao/editais-pendentes');
+const { listarDocumentosPendentes } = require('../src/edicao/documentos-pendentes');
 
 test('edital geral cobre todos os formatos e editais individuais cobrem os seus formatos', () => {
   const formatos = [{ nome: 'Feminino', edital: '/arquivos/f.pdf' }, { nome: 'Masculino', edital: '#' }];
@@ -17,8 +17,29 @@ test('edital geral cobre todos os formatos e editais individuais cobrem os seus 
     { nome: 'Tacyo', matricula: '3711533', modalidadesIds: [3] },
     { nome: 'Monitor legado', modalidadeId: 'dama' }
   ];
-  assert.deepEqual(listarEditaisPendentes(modalidades, monitores).map(({ modalidade, formatos }) => ({ modalidade, formatos })), [
+  assert.deepEqual(listarDocumentosPendentes(modalidades, monitores, 'edital').map(({ modalidade, formatos }) => ({ modalidade, formatos })), [
     { modalidade: 'Dama', formatos: [{ nome: 'Geral', monitores: ['Monitor legado'] }] },
     { modalidade: 'Vôlei', formatos: [{ nome: 'Masculino', monitores: ['Só masculino'] }] }
   ]);
+});
+
+
+test('chaveamentos usam seus próprios campos e respeitam a atribuição por formato', () => {
+  const modalidades = [
+    { _id: 1, nome: 'Futsal', linkEdital: '/edital.pdf', submodalidades: [
+      { nome: 'Feminino', chaveamento: 'https://example.com/chaves-f' },
+      { nome: 'Masculino', edital: '/edital-m.pdf', chaveamento: ' # ' }
+    ] },
+    { _id: 2, nome: 'Badminton', linkChaveamento: '/chaves-geral.pdf', submodalidades: [
+      { nome: 'Feminino', chaveamento: '#' }, { nome: 'Masculino' }
+    ] }
+  ];
+  const monitores = [
+    { nome: 'Monitor masculino', modalidadesIds: [1], restricoesFormato: [{ modalidadeId: 1, formatos: ['Masculino'] }] },
+    { nome: 'Monitora feminina', modalidadesIds: [1], restricoesFormato: [{ modalidadeId: 1, formatos: ['Feminino'] }] },
+    { nome: 'Conta global', matricula: '3711533', modalidadesIds: [1], todasModalidades: true }
+  ];
+  assert.deepEqual(listarDocumentosPendentes(modalidades, monitores, 'chaveamento'), [{
+    modalidade: 'Futsal', categoria: 'Outras modalidades', formatos: [{ nome: 'Masculino', monitores: ['Monitor masculino'] }]
+  }]);
 });

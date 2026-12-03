@@ -1,0 +1,67 @@
+import React, { useEffect, useState } from 'react';
+import api from '../../api';
+import './acessos.css';
+
+const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+const diaCurto = dia => dia.slice(8) + '/' + dia.slice(5, 7);
+
+export default function Acessos() {
+  const [dias, setDias] = useState('7');
+  const [consulta, setConsulta] = useState(null);
+  const [tentar, setTentar] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function atualizar() {
+      try {
+        const { data } = await api.get('/admin/acessos', { params: { dias }, signal: controller.signal });
+        if (!controller.signal.aborted) setConsulta({ dias, data });
+      } catch {
+        if (!controller.signal.aborted) setConsulta(atual => ({ dias, data: atual?.dias === dias ? atual.data : null, erro: true }));
+      }
+    }
+    atualizar();
+    const intervalo = setInterval(() => { if (document.visibilityState === 'visible') atualizar(); }, 30_000);
+    return () => { controller.abort(); clearInterval(intervalo); };
+  }, [dias, tentar]);
+
+  const resumo = consulta?.dias === dias ? consulta.data : null;
+  const erro = consulta?.dias === dias && consulta.erro;
+  const maximo = resumo ? Math.max(1, ...resumo.serie.map(item => item.visitantes)) : 1;
+
+  return <section className="admin-card painel-acessos" aria-labelledby="painel-acessos-titulo">
+    <div className="painel-linha painel-linha-entre">
+      <h3 id="painel-acessos-titulo">Acessos ao site</h3>
+      <label className="campo-painel">Período
+        <select value={dias} onChange={e => setDias(e.target.value)}>
+          <option value="7">Últimos 7 dias</option>
+          <option value="14">Últimos 14 dias</option>
+          <option value="30">Últimos 30 dias</option>
+        </select>
+      </label>
+    </div>
+    {!resumo && !erro && <p role="status">Consultando acessos…</p>}
+    {erro && <div className="painel-linha" role="status">
+      <span>Não foi possível atualizar os acessos.</span>
+      <button type="button" className="painel-secundario" onClick={() => setTentar(n => n + 1)}>Tentar novamente</button>
+    </div>}
+    {resumo && <>
+      <dl className="painel-acessos-totais">
+        {[
+          ['Online agora', resumo.online],
+          ['Hoje', resumo.hoje],
+          ['Únicos no período', resumo.unicos],
+          ['Média por dia', resumo.media]
+        ].map(([rotulo, valor]) => <div key={rotulo}><dt>{rotulo}</dt><dd>{numero.format(valor)}</dd></div>)}
+      </dl>
+      <h4>Visitantes por dia</h4>
+      <ol className="painel-acessos-grafico">
+        {resumo.serie.map(({ dia, visitantes }) => <li key={dia}>
+          <time dateTime={dia}>{diaCurto(dia)}</time>
+          <span className="painel-acessos-trilho" aria-hidden="true"><span style={{ width: (visitantes * 100 / maximo) + '%' }}/></span>
+          <span>{numero.format(visitantes)}</span>
+        </li>)}
+      </ol>
+      <p className="painel-acessos-nota">A estimativa conta navegadores. Online inclui quem abriu uma página pública nos últimos dois minutos.</p>
+    </>}
+  </section>;
+}

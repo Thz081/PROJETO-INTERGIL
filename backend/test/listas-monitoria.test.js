@@ -21,3 +21,11 @@ test('a lista contém somente as escolhas permitidas e mantém os códigos origi
     { aluno: null, modalidades: ['107-1'] }
   ], formatos), [{ aluno: 'José', turma: '1° A DS', formato: '3×3' }]);
 });
+
+test('os arquivos de monitoria destacam reserva apenas no formato atribuído', () => {
+  const inscricoes = [{ aluno: { nome: 'Nicole', turma: '3° A DS' }, modalidades: ['127-1'], formatosReserva: ['127-0'] }];
+  assert.deepEqual(linhasDeInscritos(inscricoes, [{ codigo: '127-0', nome: 'RPG de mesa' }]),
+    [{ aluno: 'Nicole', turma: '3° A DS', formato: 'RPG de mesa', reserva: true }]);
+  assert.deepEqual(linhasDeInscritos(inscricoes, [{ codigo: '127-1', nome: 'Card Game' }]),
+    [{ aluno: 'Nicole', turma: '3° A DS', formato: 'Card Game' }]);
+});

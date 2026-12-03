@@ -1,10 +1,7 @@
 const fim = '2026-12-03T00:00:00-03:00';
-const prazoExtraInscricoes = { turma: '3ADS', fim: '2026-12-03T02:00:00-03:00' };
 const formatosIndependentes = new Set(['futmesa', 'corrida']);
 
 const chaveTurma = nome => String(nome || '').toUpperCase().replace(/[^1-3ABDSM]/g, '');
-const fimDaTurma = turma => chaveTurma(turma) === prazoExtraInscricoes.turma ? prazoExtraInscricoes.fim : fim;
-
 function opcoesDaModalidade(mod, aluno) {
   const opcoes = mod.submodalidades.length ? mod.submodalidades : [null];
   return opcoes.flatMap((sub, indice) => {
@@ -20,7 +17,7 @@ function ficha(mods, aluno) {
   const creditos = Object.entries(aluno.preGil || {}).filter(([slug, valor]) =>
     ['futsal','volei','basquete'].includes(slug) && Number(valor) > 0).map(([slug]) => slug);
   return {
-    fim: fimDaTurma(aluno.turma), creditos, minimo: terceiro ? 3 : 2, maximo: terceiro ? 4 : 3,
+    fim, creditos, minimo: terceiro ? 3 : 2, maximo: terceiro ? 4 : 3,
     modalidades: mods.map(mod => ({
       nome: mod.nome, slug: mod.slug, categoria: mod.categoria || 'Outras modalidades',
       maxEscolhas: mod.maxEscolhas || 1,
@@ -47,4 +44,4 @@ function validar(ficha, codigos) {
     recusar(`Escolha de ${ficha.minimo} a ${ficha.maximo} modalidades.`);
   return { escolhas, total: grupos.size };
 }
-module.exports = { fim, fimDaTurma, prazoExtraInscricoes, ficha, validar, recusar, chaveTurma };
+module.exports = { fim, ficha, validar, recusar, chaveTurma };

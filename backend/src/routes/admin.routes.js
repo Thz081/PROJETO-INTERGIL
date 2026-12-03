@@ -34,6 +34,7 @@ const hallController = require('../controllers/hall.controller.js');
 
 // Proteção Global
 router.use(protect, isAdmin);
+router.get('/acessos', require('../controllers/acessos.controller').listarAcessos);
 
 router.post('/edital-modalidade', uploadGeral.single('edital'), verificarPDF, require('../controllers/monitor.controller').uploadEdital);
 router.post('/importar-alunos', require('../controllers/importacao.controller'));

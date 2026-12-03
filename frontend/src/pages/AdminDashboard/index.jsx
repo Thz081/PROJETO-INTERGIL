@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { FaArrowRight, FaClipboardList, FaUsers } from 'react-icons/fa';
 import api, { assetURL } from '../../api';
 import ArquivoCampo from '../../components/ArquivoCampo';
+import Acessos from './Acessos';
 import { useConfig } from '../../context/ConfigContext';
 
 function Publicacao({ tipo, titulo, legenda, publicado, endpoint, campo, destino }) {
@@ -120,6 +121,7 @@ export default function AdminDashboard() {
         <span><strong>Inscrições por turma</strong><small>Veja quem confirmou e quem está pendente.</small></span><FaArrowRight aria-hidden="true"/>
       </Link>
     </div>
+    <Acessos/>
     <div className="painel-grade painel-publicacoes">
       <ModoManutencao/>
       <NomeEvento/>

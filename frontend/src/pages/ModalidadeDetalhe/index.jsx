@@ -4,8 +4,6 @@ import { useLocation, useParams, Link } from 'react-router-dom';
 import { FaDownload, FaArrowLeft, FaArrowRight, FaStream } from 'react-icons/fa';
 import api, { assetURL } from '../../api';
 import { useConfig } from '../../context/ConfigContext';
-import { useAuth } from '../../context/AuthProvider';
-import { prazoDeInscricao } from '../Inscricao/prazo';
 import './style.css';
 
 function LinkDocumento({ url, titulo, formato }) {
@@ -26,7 +24,6 @@ function LinkDocumento({ url, titulo, formato }) {
 export default function ModalidadeDetalhe() {
   const { slug } = useParams();
   const { config } = useConfig();
-  const { user } = useAuth();
   const { state, hash } = useLocation();
   const documentos = useRef(null);
   const [resultado, definirResultado] = useState(null);
@@ -57,7 +54,7 @@ export default function ModalidadeDetalhe() {
   const capaPadrao = `/images/gravuras/${modalidade.slug}.webp`;
   const bannerPadrao = `/images/gravuras/banners/${modalidade.slug}.webp`;
   const banner = !modalidade.imgDetalhe || modalidade.imgDetalhe === capaPadrao ? bannerPadrao : modalidade.imgDetalhe;
-  const fechada = Date.now() >= Date.parse(prazoDeInscricao(config, user?.turma));
+  const fechada = Date.now() >= Date.parse(config.fimInscricoes);
   return <article className="modalidade-armoriar">
     {voltar}
     <div className="modalidade-topo">

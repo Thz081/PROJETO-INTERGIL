@@ -2,10 +2,11 @@ const { createHash } = require('node:crypto');
 const Acesso = require('../models/acesso.model');
 const { diaLocal, diasRecentes, janelaOnlineMs, resumirAcessos } = require('../edicao/acessos');
 
-const diasDeHistorico = 31;
+const diasDeHistorico = 400;
 const duracaoHistorico = diasDeHistorico * 86_400_000;
 let janela = 0;
 let recebidos = 0;
+const consultasRecentes = new Map();
 
 async function registrarPresenca(req, res, next) {
   const id = req.body?.visitante;
@@ -23,8 +24,8 @@ async function registrarPresenca(req, res, next) {
   const filtro = { _id: dia + ':' + visitante };
   try {
     await Acesso.updateOne(filtro, {
-      $setOnInsert: { dia, visitante, expiraEm: new Date(agora + duracaoHistorico) },
-      $max: { ultimoEm: new Date(agora) }
+      $setOnInsert: { dia, visitante },
+      $max: { ultimoEm: new Date(agora), expiraEm: new Date(agora + duracaoHistorico) }
     }, { upsert: true });
     res.sendStatus(204);
   } catch (erro) {
@@ -33,25 +34,51 @@ async function registrarPresenca(req, res, next) {
   }
 }
 
+function consultarHistorico(dias, agora, mensal) {
+  const hoje = dias.at(-1);
+  const chave = dias.length;
+  const recente = consultasRecentes.get(chave);
+  if (recente?.hoje === hoje && agora < recente.expira) return recente.resultado;
+
+  const agrupamentos = {
+    contagens: [{ $group: { _id: '$dia', visitantes: { $sum: 1 } } }],
+    unicos: [{ $group: { _id: '$visitante' } }, { $count: 'total' }]
+  };
+  if (mensal) agrupamentos.meses = [
+    { $group: { _id: { mes: { $substrBytes: ['$dia', 0, 7] }, visitante: '$visitante' } } },
+    { $group: { _id: '$_id.mes', visitantes: { $sum: 1 } } }
+  ];
+  const resultado = Promise.all([
+    Acesso.aggregate([
+      { $match: { dia: { $gte: dias[0], $lte: hoje } } },
+      { $facet: agrupamentos }
+    ]).exec(),
+    Acesso.findOne().sort('dia').select('dia -_id').lean()
+  ]);
+  consultasRecentes.set(chave, { hoje, expira: agora + 60_000, resultado });
+  resultado.catch(() => {
+    if (consultasRecentes.get(chave)?.resultado === resultado) consultasRecentes.delete(chave);
+  });
+  return resultado;
+}
+
 async function listarAcessos(req, res, next) {
   const periodo = req.query.dias ?? '7';
-  if (!['7', '14', '30'].includes(periodo)) return res.sendStatus(400);
+  if (!['1', '7', '14', '30', '365'].includes(periodo)) return res.sendStatus(400);
   const quantidade = Number(periodo);
   const agora = Date.now();
   const dias = diasRecentes(agora, quantidade);
   try {
-    const [resultado, online] = await Promise.all([
-      Acesso.aggregate([
-        { $match: { dia: { $gte: dias[0], $lte: dias.at(-1) } } },
-        { $facet: {
-          contagens: [{ $group: { _id: '$dia', visitantes: { $sum: 1 } } }],
-          unicos: [{ $group: { _id: '$visitante' } }, { $count: 'total' }]
-        } }
-      ]),
+    const [[resultado, primeiro], online] = await Promise.all([
+      consultarHistorico(dias, agora, quantidade === 365),
       Acesso.distinct('visitante', { ultimoEm: { $gte: new Date(agora - janelaOnlineMs) } })
     ]);
-    const { contagens, unicos } = resultado[0];
-    res.set('Cache-Control', 'private, no-store').json(resumirAcessos(dias, contagens, unicos[0]?.total || 0, online.length));
+    const { contagens, unicos, meses } = resultado[0];
+    res.set('Cache-Control', 'private, no-store')
+      .json({
+        ...resumirAcessos(dias, contagens, unicos[0]?.total || 0, online.length, meses, primeiro?.dia || dias.at(-1)),
+        inicioColeta: primeiro?.dia || null
+      });
   } catch (erro) {
     next(erro);
   }

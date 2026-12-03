@@ -4,6 +4,7 @@ import './acessos.css';
 
 const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 const diaCurto = dia => dia.slice(8) + '/' + dia.slice(5, 7);
+const mesCurto = mes => mes.slice(5) + '/' + mes.slice(0, 4);
 
 export default function Acessos() {
   const [dias, setDias] = useState('7');
@@ -33,9 +34,11 @@ export default function Acessos() {
       <h3 id="painel-acessos-titulo">Acessos ao site</h3>
       <label className="campo-painel">Período
         <select value={dias} onChange={e => setDias(e.target.value)}>
+          <option value="1">Hoje</option>
           <option value="7">Últimos 7 dias</option>
           <option value="14">Últimos 14 dias</option>
           <option value="30">Últimos 30 dias</option>
+          <option value="365">Últimos 365 dias</option>
         </select>
       </label>
     </div>
@@ -50,18 +53,19 @@ export default function Acessos() {
           ['Online agora', resumo.online],
           ['Hoje', resumo.hoje],
           ['Únicos no período', resumo.unicos],
-          ['Média por dia', resumo.media]
+          ['Média por dia', resumo.media],
+          ['Visitas no período', resumo.visitas]
         ].map(([rotulo, valor]) => <div key={rotulo}><dt>{rotulo}</dt><dd>{numero.format(valor)}</dd></div>)}
       </dl>
-      <h4>Visitantes por dia</h4>
+      <h4>Visitantes por {resumo.agrupamento === 'mes' ? 'mês' : 'dia'}</h4>
       <ol className="painel-acessos-grafico">
-        {resumo.serie.map(({ dia, visitantes }) => <li key={dia}>
-          <time dateTime={dia}>{diaCurto(dia)}</time>
+        {resumo.serie.map(({ periodo, visitantes }) => <li key={periodo}>
+          <time dateTime={periodo}>{resumo.agrupamento === 'mes' ? mesCurto(periodo) : diaCurto(periodo)}</time>
           <span className="painel-acessos-trilho" aria-hidden="true"><span style={{ width: (visitantes * 100 / maximo) + '%' }}/></span>
           <span>{numero.format(visitantes)}</span>
         </li>)}
       </ol>
-      <p className="painel-acessos-nota">A estimativa conta navegadores. Online inclui quem abriu uma página pública nos últimos dois minutos.</p>
+      <p className="painel-acessos-nota">{resumo.inicioColeta ? 'Dados desde ' + diaCurto(resumo.inicioColeta) + '/' + resumo.inicioColeta.slice(0, 4) + '. ' : 'Aguardando o primeiro acesso registrado. '}A estimativa conta navegadores. Online usa sinais dos últimos dois minutos. Visitas no período somam um acesso por navegador em cada dia.</p>
     </>}
   </section>;
 }

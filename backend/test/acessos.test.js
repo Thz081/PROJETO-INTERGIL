@@ -14,7 +14,28 @@ test('dias vazios aparecem no gráfico e usuários repetidos entre dias contam u
   assert.deepEqual(resumirAcessos(dias, [
     { _id: '2026-12-01', visitantes: 5 }, { _id: '2026-12-03', visitantes: 4 }
   ], 7, 2), {
-    online: 2, unicos: 7, hoje: 4, media: 3,
-    serie: [{ dia: dias[0], visitantes: 5 }, { dia: dias[1], visitantes: 0 }, { dia: dias[2], visitantes: 4 }]
+    online: 2, unicos: 7, visitas: 9, hoje: 4, media: 3, agrupamento: 'dia',
+    serie: [{ periodo: dias[0], visitantes: 5 }, { periodo: dias[1], visitantes: 0 }, { periodo: dias[2], visitantes: 4 }]
   });
+});
+
+
+test('a visão anual agrupa por mês e calcula a média com os dias do período', () => {
+  const dias = diasRecentes(Date.parse('2026-12-03T12:00:00Z'), 365);
+  const resultado = resumirAcessos(dias,
+    [{ _id: '2026-12-02', visitantes: 5 }, { _id: '2026-12-03', visitantes: 4 }],
+    7, 2, [{ _id: '2026-12', visitantes: 7 }]);
+  assert.equal(resultado.agrupamento, 'mes');
+  assert.deepEqual(resultado.serie.at(-1), { periodo: '2026-12', visitantes: 7 });
+  assert.equal(resultado.visitas, 9);
+  assert.equal(resultado.media, 9 / 365);
+  assert.equal(resultado.hoje, 4);
+});
+
+
+test('dias anteriores à coleta não entram no gráfico nem na média', () => {
+  const dias = ['2026-12-01', '2026-12-02', '2026-12-03'];
+  const resultado = resumirAcessos(dias, [{ _id: dias[2], visitantes: 4 }], 4, 0, undefined, dias[2]);
+  assert.equal(resultado.media, 4);
+  assert.deepEqual(resultado.serie, [{ periodo: dias[2], visitantes: 4 }]);
 });

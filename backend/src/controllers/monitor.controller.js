@@ -177,7 +177,7 @@ const getModalidadesParaLinks = rota(async (req, res) => {
   res.json(modalidades.map(modalidade => limitarVisao(req, modalidade)));
 });
 
-async function gravarLink(req, res, tipo, url) {
+async function gravarLink(req, res, tipo, url, urlAnterior) {
   const { modId, subNome = 'Geral' } = req.body;
   const id = modalidadePermitida(req, modId);
   if (!['edital', 'chaveamento'].includes(tipo)) erro(400, 'Escolha edital ou chaveamento.');
@@ -186,20 +186,32 @@ async function gravarLink(req, res, tipo, url) {
   const filtro = { _id: id };
   let campo = tipo === 'edital' ? 'linkEdital' : 'linkChaveamento';
   if (subNome !== 'Geral') {
-    filtro['submodalidades.nome'] = subNome;
+    const formato = { nome: subNome };
+    if (urlAnterior !== undefined) formato[tipo] = urlAnterior;
+    filtro.submodalidades = { $elemMatch: formato };
     campo = 'submodalidades.$.' + tipo;
+  } else if (urlAnterior !== undefined) {
+    filtro[campo] = urlAnterior;
   }
   const modalidade = await Modalidade.findOneAndUpdate(filtro, { $set: { [campo]: url } },
     { new: true, runValidators: true });
-  if (!modalidade) erro(404, 'Modalidade ou formato não encontrado.');
+  if (!modalidade) {
+    if (urlAnterior !== undefined) erro(409, 'O documento mudou. Abra novamente esta página antes de remover.');
+    erro(404, 'Modalidade ou formato não encontrado.');
+  }
   if (req.file) req.arquivoPublicado = true;
-  await registrar(req, `Atualizou ${tipo} de ${modalidade.nome} · ${subNome}`);
+  await registrar(req, `${url === '#' ? 'Removeu' : 'Atualizou'} ${tipo} de ${modalidade.nome} · ${subNome}`);
   res.json({ modalidade: limitarVisao(req, modalidade.toObject()) });
 }
 
 const updateLink = rota(async (req, res) => {
   const valor = typeof req.body.url === 'string' ? req.body.url.trim() : '';
-  if (!valor || valor === '#') return gravarLink(req, res, req.body.tipoLink, '#');
+  if (!valor || valor === '#') {
+    const { urlAnterior } = req.body;
+    if (urlAnterior !== undefined && (typeof urlAnterior !== 'string' || !urlAnterior.trim() || urlAnterior === '#'))
+      erro(400, 'Selecione um documento publicado para remover.');
+    return gravarLink(req, res, req.body.tipoLink, '#', urlAnterior);
+  }
   let url;
   try { url = new URL(valor); }
   catch { erro(400, 'Informe um link HTTP ou HTTPS.'); }

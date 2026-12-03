@@ -10,15 +10,31 @@ const documentos = {
 function PublicarDocumento({ tipo, modalidade, formato, publicado, atualizar }) {
   const [arquivos, selecionar] = useState([]);
   const [link, definirLink] = useState('');
-  const [ocupado, ocupar] = useState(false);
+  const [ocupado, ocupar] = useState('');
   const [progresso, setProgresso] = useState(null);
   const [retorno, responder] = useState(null);
   const rotulo = documentos[tipo].nome;
+  const temPublicado = Boolean(publicado && publicado !== '#');
+
+  async function remover() {
+    if (ocupado || !temPublicado || !window.confirm(`Remover ${rotulo.toLowerCase()} publicado em ${formato}?`)) return;
+    ocupar('removendo');
+    responder(null);
+    try {
+      await api.post('/monitor/links', { modId: modalidade, subNome: formato, tipoLink: tipo, url: '#', urlAnterior: publicado });
+      atualizar(modalidade, formato, tipo, '#');
+      responder({ mensagem: rotulo + ' removido.' });
+    } catch (falha) {
+      responder({ erro: true, mensagem: falha.response?.data?.message || 'Não foi possível remover. Tente novamente.' });
+    } finally {
+      ocupar('');
+    }
+  }
 
   async function salvar(evento) {
     evento.preventDefault();
     if (ocupado || (!arquivos.length && !link.trim())) return;
-    ocupar(true);
+    ocupar('publicando');
     responder(null);
     try {
       let resposta;
@@ -44,24 +60,27 @@ function PublicarDocumento({ tipo, modalidade, formato, publicado, atualizar }) 
     } catch (falha) {
       responder({ erro: true, mensagem: falha.response?.data?.message || 'Não foi possível publicar. Tente novamente.' });
     } finally {
-      ocupar(false);
+      ocupar('');
       setProgresso(null);
     }
   }
 
   return <form className="admin-card" onSubmit={salvar}>
     <h3>{rotulo}</h3>
-    {publicado && publicado !== '#' && <p>
+    {temPublicado && <div className="painel-linha">
       <a className="painel-link" href={assetURL(publicado)} target="_blank" rel="noreferrer">Abrir {rotulo.toLowerCase()} publicado</a>
-    </p>}
+      <button type="button" className="painel-secundario" onClick={remover} disabled={Boolean(ocupado)}>
+        {ocupado === 'removendo' ? 'Removendo…' : `Remover ${rotulo.toLowerCase()}`}
+      </button>
+    </div>}
     <div className="painel-campos">
-      <ArquivoCampo titulo={`PDF do ${rotulo.toLowerCase()}`} tipo="pdf" arquivos={arquivos} selecionar={selecionar} disabled={ocupado}/>
+      <ArquivoCampo titulo={`PDF do ${rotulo.toLowerCase()}`} tipo="pdf" arquivos={arquivos} selecionar={selecionar} disabled={Boolean(ocupado)}/>
       <label className="campo-painel">Link externo do {rotulo.toLowerCase()}
-        <input type="url" value={link} disabled={ocupado || arquivos.length > 0}
+        <input type="url" value={link} disabled={Boolean(ocupado) || arquivos.length > 0}
           placeholder="https://" onChange={evento => definirLink(evento.target.value)}/>
       </label>
-      <button type="submit" className="painel-primario" disabled={ocupado || (!arquivos.length && !link.trim())}>
-        {ocupado ? 'Publicando…' : `Publicar ${rotulo.toLowerCase()}`}
+      <button type="submit" className="painel-primario" disabled={Boolean(ocupado) || (!arquivos.length && !link.trim())}>
+        {ocupado === 'publicando' ? 'Publicando…' : `Publicar ${rotulo.toLowerCase()}`}
       </button>
     </div>
     {progresso !== null && <progress value={progresso} max={100} aria-label={`Envio de ${rotulo.toLowerCase()}`}/>}

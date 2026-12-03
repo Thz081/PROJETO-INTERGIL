@@ -10,7 +10,7 @@ const minimos = {
   'arremesso-de-peso': 1, calistenia: 1, kata: 1,
   uno: 1, dama: 1, domino: 2, xadrez: 1, 'cubo-magico': 1, sudoku: 1,
   'just-dance': 1, 'street-fight': 1, 'mobile-legends': 5,
-  'free-fire': { 'mapa aberto': 4, '4x4': 4, x1: 1 }, fifa: { x1: 1, x2: 2 }, rpg: 1
+  'free-fire': { 'mapa aberto': 4, '4x4': 4, x1: 1 }, fifa: { x1: 1, x2: 2 }, rpg: { 'rpg de mesa': 5, 'card game': 1, cosplay: 1, pvp: 2 }
 };
 
 function minimoDoFormato(slug, formato) {

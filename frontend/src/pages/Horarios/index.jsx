@@ -115,7 +115,7 @@ const Horarios = () => {
                     Sexta-feira na quadra: esportes com os professores das 10h30 às 12h e premiação às 13h.
                 </p>
 
-                <p className="programacao-link"><a href="/programacao/intergil-2026.xlsx" download>Baixar a programação completa com os confrontos</a></p>
+                <p className="programacao-link"><a href="/programacao/intergil-2026-0312.pdf" download>Baixar a programação atualizada (PDF)</a></p>
                 {renderConteudo()}
 
             </div>

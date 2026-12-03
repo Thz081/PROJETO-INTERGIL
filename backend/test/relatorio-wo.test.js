@@ -36,3 +36,19 @@ test('o relatório inclui as 12 turmas e usa titulares por turma e formato', () 
   assert.equal(basquete.find(p => p.formato === '5×5 masculino').situacao, 'Sem inscritos');
   assert.ok(pendencias.every(p => p.minimo !== null), 'todo formato do catálogo oficial tem um mínimo definido');
 });
+
+test('RPG de mesa precisa de cinco e PVP precisa de dois; Card Game e Cosplay são individuais', () => {
+  const rpg = modalidades.find(item => item.slug === 'rpg');
+  const sala = salas.find(item => item.turma === '3° A DS');
+  const codigo = nome => rpg._id + '-' + rpg.submodalidades.findIndex(item => item.nome === nome);
+  const inscricao = (...nomes) => ({ aluno: { turma: sala.turma }, modalidades: nomes.map(codigo) });
+  const registros = [
+    inscricao('RPG de mesa', 'PVP', 'Card Game', 'Cosplay'),
+    ...Array.from({ length: 3 }, () => inscricao('RPG de mesa'))
+  ];
+  const pendencias = gerarRelatorioWo([sala], [rpg], registros)[0].pendencias;
+  assert.deepEqual(pendencias.map(p => [p.formato, p.minimo, p.faltam]).sort(),
+    [['PVP', 2, 1], ['RPG de mesa', 5, 1]]);
+  registros.push(inscricao('RPG de mesa', 'PVP'));
+  assert.deepEqual(gerarRelatorioWo([sala], [rpg], registros)[0].pendencias, []);
+});

@@ -9,3 +9,9 @@
 
 # Mídia local fora do volume Docker
 /backend/momentos/
+
+# Relatórios e arquivos de operação locais
+/operacao-*/
+/*.xlsx
+/*.zip
+/Conferencia_*.md

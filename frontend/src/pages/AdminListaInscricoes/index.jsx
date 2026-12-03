@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { FaFileExcel } from 'react-icons/fa';
 import api, { assetURL } from '../../api';
 import { escolhasDaModalidade, gerarRelatorio, nomeDaEscolha, normalizar, prepararCatalogo, turmaDe, rotuloSexo } from './relatorios';
+import RelatorioWo from './RelatorioWo';
 import './style.css';
 
 export default function AdminListaInscricoes() {
@@ -83,6 +84,7 @@ export default function AdminListaInscricoes() {
       {' '}<button type="button" className="painel-secundario" onClick={carregar}>Tentar novamente</button>
     </>}</p>}
 
+    <RelatorioWo/>
     <section className="admin-card lista-gestao">
       <div className="lista-gestao-totais" aria-label="Totais de inscrição">
         <span><strong>{alunos.length}</strong> alunos ativos</span>

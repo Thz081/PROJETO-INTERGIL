@@ -58,6 +58,23 @@ router.get('/pontuacao', pontuacao.gestaoPontuacao);
 router.put('/pontuacao/podios/:id', pontuacao.salvarPodio);
 router.get('/logs', getLogs);
 router.get('/inscricoes', getAllInscricoes);
+router.get('/inscricoes/relatorio-wo', async (_req, res, next) => {
+  try {
+    const Sala = require('../models/sala.model');
+    const Modalidade = require('../models/modalidade.model');
+    const Inscricao = require('../models/inscricao.model');
+    const { gerarRelatorioWo, turmaForaDoRelatorio } = require('../edicao/relatorio-wo');
+    const [salas, modalidades, inscricoes] = await Promise.all([
+      Sala.find().select('nome turma').lean(),
+      Modalidade.find().select('nome slug submodalidades.nome submodalidades.genero submodalidades.inscricao').lean(),
+      Inscricao.find({ turmaOrigem: { $ne: turmaForaDoRelatorio } }).select('aluno turmaOrigem modalidades')
+        .populate({ path: 'aluno', select: 'turma', match: { ativo: { $ne: false } } }).lean()
+    ]);
+    res.set('Cache-Control', 'private, no-store').json(gerarRelatorioWo(salas, modalidades, inscricoes));
+  } catch (erro) {
+    next(erro);
+  }
+});
 router.get('/alunos', async (_req, res) => {
   const Aluno = require('../models/aluno.model');
   const Inscricao = require('../models/inscricao.model');

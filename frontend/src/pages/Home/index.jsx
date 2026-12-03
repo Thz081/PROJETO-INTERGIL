@@ -5,7 +5,8 @@ import Leaderboard from '../../components/Leaderboard';
 import ModalidadesCarousel from '../../components/ModalidadesCarousel';
 import api, { apiURL, assetURL } from '../../api';
 import { useConfig } from '../../context/ConfigContext';
-import { ultimoDiaInscricoes } from '../Inscricao/prazo';
+import { useAuth } from '../../context/AuthProvider';
+import { diaHoraInscricoes, prazoDeInscricao, ultimoDiaInscricoes } from '../Inscricao/prazo';
 import './style.css';
 
 export default function Home() {
@@ -22,7 +23,9 @@ export default function Home() {
     return () => controller.abort();
   }, [tentativa]);
 
-  const encerrada = Date.now() >= Date.parse(config.fimInscricoes);
+  const { user } = useAuth();
+  const prazo = prazoDeInscricao(config, user?.turma);
+  const encerrada = Date.now() >= Date.parse(prazo);
   return <div className="edicao-home">
     <section className="capa-armoriar">
       <div className="capa-armoriar-texto">
@@ -37,7 +40,7 @@ export default function Home() {
         </div>
         <div className="capa-armoriar-info">
           {config.fimInscricoes && <span>{encerrada ? 'Inscrições encerradas' :
-            'Inscrições até ' + ultimoDiaInscricoes(config.fimInscricoes)}</span>}
+            'Inscrições até ' + (prazo === config.fimInscricoes ? ultimoDiaInscricoes(prazo) : diaHoraInscricoes(prazo))}</span>}
         </div>
         {[
           { rota: 'edital-geral', titulo: 'Edital geral de 2026', legenda: 'Regulamento oficial do Intergil', disponivel: config.editalDisponivel },

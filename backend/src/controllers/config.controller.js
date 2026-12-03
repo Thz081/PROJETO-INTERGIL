@@ -1,7 +1,7 @@
 const Config = require('../models/config.model');
 const fs = require('node:fs');
 const { protect } = require('../middleware/auth.middleware');
-const { fim } = require('../edicao/regras');
+const { fim, prazoExtraInscricoes } = require('../edicao/regras');
 let emManutencao = false;
 const editais = require('../config/edital-geral');
 
@@ -27,7 +27,7 @@ function verificarManutencao(req, res, next) {
 async function getConfig(req, res) {
   const atual = await configuracao();
   res.set('Cache-Control', 'no-store');
-  res.json({ ...atual.toObject(), manutencao: atual.manutencao === true, fimInscricoes: fim, editalDisponivel: fs.existsSync(editais.geral), editalWoDisponivel: fs.existsSync(editais.wo) });
+  res.json({ ...atual.toObject(), manutencao: atual.manutencao === true, fimInscricoes: fim, prazoExtraInscricoes, editalDisponivel: fs.existsSync(editais.geral), editalWoDisponivel: fs.existsSync(editais.wo) });
 }
 async function updateConfig(req, res) {
   const atual = await configuracao();

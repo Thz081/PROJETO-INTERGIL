@@ -9,6 +9,7 @@ import AdminLayout from './components/AdminLayout';
 import MonitorLayout from './components/MonitorLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import ScrollToTop from './components/ScrollToTop';
+import Presenca from './components/Presenca';
 
 // === Páginas Públicas ===
 import Home from './pages/Home';
@@ -92,6 +93,7 @@ function App() {
       if (evento.target.closest?.('a[href], summary, button:not(:disabled):not(.arm-som)')) playClick();
     }}>
       <ScrollToTop />
+      {!config.manutencao && /^(?:\/$|\/(?:horarios|historia|momentos|modalidade|ranking|resultados|login|meu-perfil|inscricao)(?:\/|$))/.test(pathname) && <Presenca/>}
       
       <Routes>
         {config.manutencao && <Route path="/login-admin" element={<LoginAdmin />} />}

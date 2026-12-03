@@ -4,7 +4,7 @@ const Aluno = require('../models/aluno.model');
 const Modalidade = require('../models/modalidade.model');
 const { randomUUID } = require('node:crypto');
 const { Controle } = require('../edicao/iniciar');
-const { fimDaTurma, ficha, validar, recusar, chaveTurma } = require('../edicao/regras');
+const { fim, ficha, validar, recusar, chaveTurma } = require('../edicao/regras');
 
 async function buscarAluno(id, session = null) {
   const aluno = await Aluno.findOne({ _id: id, ativo: { $ne: false } }).session(session).lean();
@@ -33,7 +33,7 @@ function rota(fn) {
 }
 async function alterar(turma, fn) {
   return mongoose.connection.transaction(async session => {
-    if (Date.now() >= Date.parse(fimDaTurma(turma))) recusar('O prazo de inscrição terminou.');
+    if (Date.now() >= Date.parse(fim)) recusar('O prazo de inscrição terminou.');
     // A escrita comum serializa a disputa de vagas, inclusive entre processos.
     await Controle.updateOne({ _id: 'vagas' }, { $inc: { versao: 1 }, $set: { aviso: [randomUUID(), turma].join('|') } }, { session });
     return fn(session);

@@ -17,6 +17,7 @@ router.get('/ranking/salas/:id', pontuacao.extratoPublico);
 router.get('/resultados/modalidades', pontuacao.resultadosPublicos);
 router.get('/momentos', getMomentos);
 router.get('/config', getConfig);
+router.post('/acessos/presenca', require('../controllers/acessos.controller').registrarPresenca);
 
 // Rota Hall Pública
 router.get('/hall', hallController.getHall); // <--- NOVO

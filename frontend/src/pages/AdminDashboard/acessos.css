@@ -1,0 +1,22 @@
+.painel-acessos-totais {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+  gap: 12px;
+  margin: 16px 0 22px;
+}
+
+.painel-acessos-totais div {
+  border: 1px solid var(--painel-borda);
+  border-radius: 6px;
+  padding: 10px 14px;
+  background: var(--painel-campo);
+}
+
+.painel-acessos-totais dt { color: var(--text-secondary); }
+.painel-acessos-totais dd { margin: 2px 0 0; color: var(--golden-yellow); font-size: 1.6rem; font-weight: 700; }
+.painel-acessos-grafico { display: grid; gap: 6px; padding: 0; list-style: none; }
+.painel-acessos-grafico li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) 3rem; gap: 10px; align-items: center; }
+.painel-acessos-grafico li > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.painel-acessos-trilho { height: 10px; border-radius: 2px; background: var(--painel-campo); }
+.painel-acessos-trilho > span { display: block; height: 100%; border-radius: inherit; background: var(--golden-yellow); }
+.painel-acessos-nota { color: var(--text-secondary); font-size: .88rem; }

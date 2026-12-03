@@ -5,8 +5,7 @@ import { FaArrowRight, FaCheck, FaChevronDown } from 'react-icons/fa6';
 import api from '../../api';
 import { useAuth } from '../../context/AuthProvider';
 import useVagas from './useVagas';
-import { useConfig } from '../../context/ConfigContext';
-import { diaHoraInscricoes, prazoDeInscricao, ultimoDiaInscricoes } from './prazo';
+import { ultimoDiaInscricoes } from './prazo';
 import './style.css';
 
 function nomeDaOpcao(modalidade, opcao) {
@@ -15,7 +14,6 @@ function nomeDaOpcao(modalidade, opcao) {
 
 export default function Inscricao() {
   const { user } = useAuth();
-  const { config } = useConfig();
   const navigate = useNavigate();
   const [ficha, setFicha] = useState(null);
   const [escolhas, escolher] = useState([]);
@@ -51,7 +49,6 @@ export default function Inscricao() {
     <h1><TituloArmorial arte="inscricoes-encerradas">Inscrições encerradas</TituloArmorial></h1><Link to="/meu-perfil">Ver meu perfil <FaArrowRight aria-hidden="true"/></Link>
   </section>;
 
-  const prazoExtra = prazoDeInscricao(config, user.turma) !== config.fimInscricoes;
   const categorias = new Map();
   for (const modalidade of ficha.modalidades) {
     if (!categorias.has(modalidade.categoria)) categorias.set(modalidade.categoria, []);
@@ -107,7 +104,7 @@ export default function Inscricao() {
     <header className="inscricao-topo">
       <Link to="/meu-perfil">Meu perfil</Link>
       <h1><TituloArmorial arte="inscricao">Inscrição nos jogos</TituloArmorial></h1>
-      <p>Escolha de <strong>{ficha.minimo} a {ficha.maximo} modalidades</strong> até {prazoExtra ? diaHoraInscricoes(ficha.fim) : ultimoDiaInscricoes(ficha.fim)}.</p>
+      <p>Escolha de <strong>{ficha.minimo} a {ficha.maximo} modalidades</strong> até {ultimoDiaInscricoes(ficha.fim)}.</p>
       <p className="inscricao-turma"><span>{user.turma}</span>
         <span className={conectado ? 'inscricao-conexao conectada' : 'inscricao-conexao'} role="status">{vagas.status}</span></p>
     </header>

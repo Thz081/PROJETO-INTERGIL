@@ -165,8 +165,9 @@ const getListasInscritos = rota(async (req, res) => {
   const selecionados = formato === undefined ? formatos : formatos.filter(opcao => opcao.codigo === formato);
   if (!selecionados.length) erro(403, 'Este formato não está atribuído à sua monitoria.');
 
-  const inscricoes = await Inscricao.find({ modalidades: { $in: selecionados.map(opcao => opcao.codigo) } })
-    .select('aluno turmaOrigem modalidades').populate({ path: 'aluno', select: 'nome turma', match: { ativo: { $ne: false } } }).lean();
+  const codigos = selecionados.map(opcao => opcao.codigo);
+  const inscricoes = await Inscricao.find({ $or: [{ modalidades: { $in: codigos } }, { formatosReserva: { $in: codigos } }] })
+    .select('aluno turmaOrigem modalidades formatosReserva').populate({ path: 'aluno', select: 'nome turma', match: { ativo: { $ne: false } } }).lean();
   res.json({ modalidade: item.nome, formatos: selecionados.map(opcao => opcao.nome),
     linhas: linhasDeInscritos(inscricoes, selecionados) });
 });

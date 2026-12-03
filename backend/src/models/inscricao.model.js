@@ -8,7 +8,6 @@ const inscricaoSchema = new mongoose.Schema({
         unique: true 
     },
     modalidades: [String],
-    formatosReserva: { type: [String], default: undefined },
     turmaOrigem: String,
     pontuacaoTotal: {
         type: Number,

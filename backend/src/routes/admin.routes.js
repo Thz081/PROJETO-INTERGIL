@@ -63,11 +63,11 @@ router.get('/inscricoes/relatorio-wo', async (_req, res, next) => {
     const Sala = require('../models/sala.model');
     const Modalidade = require('../models/modalidade.model');
     const Inscricao = require('../models/inscricao.model');
-    const { gerarRelatorioWo, turmaForaDoRelatorio } = require('../edicao/relatorio-wo');
+    const { gerarRelatorioWo } = require('../edicao/relatorio-wo');
     const [salas, modalidades, inscricoes] = await Promise.all([
       Sala.find().select('nome turma').lean(),
       Modalidade.find().select('nome slug submodalidades.nome submodalidades.genero submodalidades.inscricao').lean(),
-      Inscricao.find({ turmaOrigem: { $ne: turmaForaDoRelatorio } }).select('aluno turmaOrigem modalidades')
+      Inscricao.find().select('aluno turmaOrigem modalidades')
         .populate({ path: 'aluno', select: 'turma', match: { ativo: { $ne: false } } }).lean()
     ]);
     res.set('Cache-Control', 'private, no-store').json(gerarRelatorioWo(salas, modalidades, inscricoes));

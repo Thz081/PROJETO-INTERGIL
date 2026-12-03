@@ -12,7 +12,7 @@ test('a exceção termina às 2h somente para o 3º A DS', () => {
   }
 });
 
-test('o relatório exclui 3º A DS e usa titulares em cada formato', () => {
+test('o relatório inclui as 12 turmas e usa titulares por turma e formato', () => {
   const atleta = (modalidades, turmaOrigem = '1BDS') => ({ aluno: { turma: turmaOrigem }, modalidades, turmaOrigem });
   const dados = [
     ...Array.from({ length: 5 }, () => atleta(['101-0'])),
@@ -23,8 +23,10 @@ test('o relatório exclui 3º A DS e usa titulares em cada formato', () => {
     { aluno: null, modalidades: ['101-1'], turmaOrigem: '1BDS' }
   ];
   const relatorio = gerarRelatorioWo(salas, modalidades, dados);
-  assert.equal(relatorio.length, 11);
-  assert.ok(relatorio.every(sala => sala.chave !== '3ADS'));
+  assert.equal(relatorio.length, 12);
+  const monarcas = relatorio.find(sala => sala.chave === '3ADS');
+  assert.equal(monarcas.nome, 'Monarcas');
+  assert.equal(monarcas.pendencias.find(p => p.modalidade === 'Futsal' && p.genero === 'F').inscritos, 1);
   const { pendencias } = relatorio.find(sala => sala.chave === '1BDS');
   assert.ok(!pendencias.some(p => p.modalidade === 'Futsal' && p.genero === 'M'));
   assert.deepEqual(pendencias.find(p => p.modalidade === 'Futsal'), {

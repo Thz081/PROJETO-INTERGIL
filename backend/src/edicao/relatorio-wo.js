@@ -1,6 +1,5 @@
 const { chaveTurma } = require('./regras');
 
-const turmaForaDoRelatorio = '3ADS';
 const ordem = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
 const minimos = {
   futsal: 5, quadrado: 2, futmesa: { individual: 1, dupla: 2 },
@@ -23,7 +22,7 @@ function minimoDoFormato(slug, formato) {
 
 function gerarRelatorioWo(salas, modalidades, inscricoes) {
   const turmas = salas.map(sala => ({ nome: sala.nome, turma: sala.turma, chave: chaveTurma(sala.turma) }))
-    .filter(sala => sala.chave && sala.chave !== turmaForaDoRelatorio)
+    .filter(sala => sala.chave)
     .sort((a, b) => ordem.compare(a.turma, b.turma));
   const contagens = new Map(turmas.map(sala => [sala.chave, new Map()]));
   for (const inscricao of inscricoes) {
@@ -54,4 +53,4 @@ function gerarRelatorioWo(salas, modalidades, inscricoes) {
   }));
 }
 
-module.exports = { gerarRelatorioWo, turmaForaDoRelatorio };
+module.exports = { gerarRelatorioWo };

@@ -8,6 +8,12 @@ const diaLocal = agora => dataLocal.format(agora);
 const diasRecentes = (agora, dias) => Array.from({ length: dias }, (_, i) =>
   diaLocal(agora - (dias - 1 - i) * umDia));
 
+function quantidadeDeDiasDoEvento(agora) {
+  const hoje = Date.parse(diaLocal(agora));
+  const inicio = Date.parse(diaLocal(inicioHistoricoInscricoes));
+  return Math.max(1, (hoje - inicio) / umDia + 1);
+}
+
 function resumirAcessos(dias, contagens, unicos, online, contagensMensais, inicioColeta = dias[0]) {
   const diasComHistorico = dias.filter(dia => dia >= inicioColeta);
   const registrados = new Map(contagens.map(item => [item._id, item.visitantes]));
@@ -31,7 +37,41 @@ function resumirHistoricoInscricoes(contagens) {
   return { total: serie.reduce((soma, dia) => soma + dia.total, 0), serie };
 }
 
+function resumirAtividade(dias, contagens, historico, inicioColeta, mensal) {
+  const acessosPorDia = new Map(contagens.map(({ _id, visitantes }) => [_id, visitantes]));
+  const inscricoesPorDia = new Map(historico.serie.map(({ periodo, total }) => [periodo, total]));
+  const porPeriodo = new Map();
+  let totalAcessos = 0;
+  let totalInscricoes = 0;
+  let diasComDados = 0;
+
+  for (const dia of dias) {
+    const medido = Boolean(inicioColeta && dia >= inicioColeta);
+    if (!medido && !inscricoesPorDia.has(dia)) continue;
+
+    const acessos = medido ? acessosPorDia.get(dia) || 0 : 0;
+    const inscricoes = medido ? 0 : inscricoesPorDia.get(dia);
+    const periodo = mensal ? dia.slice(0, 7) : dia;
+    const registro = porPeriodo.get(periodo) || { periodo, acessos: 0, inscricoes: 0 };
+    registro.acessos += acessos;
+    registro.inscricoes += inscricoes;
+    porPeriodo.set(periodo, registro);
+    totalAcessos += acessos;
+    totalInscricoes += inscricoes;
+    diasComDados++;
+  }
+
+  const total = totalAcessos + totalInscricoes;
+  return {
+    inicio: historico.serie[0].periodo,
+    total, acessos: totalAcessos, inscricoes: totalInscricoes,
+    media: diasComDados ? total / diasComDados : 0,
+    serie: [...porPeriodo.values()]
+  };
+}
+
 module.exports = {
   diaLocal, diasRecentes, janelaOnlineMs, resumirAcessos,
-  inicioHistoricoInscricoes, fimHistoricoInscricoes, resumirHistoricoInscricoes
+  inicioHistoricoInscricoes, fimHistoricoInscricoes, resumirHistoricoInscricoes,
+  quantidadeDeDiasDoEvento, resumirAtividade
 };

@@ -3,7 +3,8 @@ const Acesso = require('../models/acesso.model');
 const Inscricao = require('../models/inscricao.model');
 const {
   diaLocal, diasRecentes, janelaOnlineMs, resumirAcessos,
-  inicioHistoricoInscricoes, fimHistoricoInscricoes, resumirHistoricoInscricoes
+  inicioHistoricoInscricoes, fimHistoricoInscricoes, resumirHistoricoInscricoes,
+  quantidadeDeDiasDoEvento, resumirAtividade
 } = require('../edicao/acessos');
 
 const diasDeHistorico = 400;
@@ -78,21 +79,25 @@ function consultarHistorico(dias, agora, mensal) {
 
 async function listarAcessos(req, res, next) {
   const periodo = req.query.dias ?? '7';
-  if (!['1', '7', '14', '30', '365'].includes(periodo)) return res.sendStatus(400);
-  const quantidade = Number(periodo);
+  if (!['evento', '1', '7', '14', '30', '365'].includes(periodo)) return res.sendStatus(400);
   const agora = Date.now();
+  const quantidade = periodo === 'evento' ? quantidadeDeDiasDoEvento(agora) : Number(periodo);
+  const mensal = quantidade > 30;
   const dias = diasRecentes(agora, quantidade);
   try {
     const [[resultado, primeiro, inscricoesHistoricas], online] = await Promise.all([
-      consultarHistorico(dias, agora, quantidade === 365),
+      consultarHistorico(dias, agora, mensal),
       Acesso.distinct('visitante', { ultimoEm: { $gte: new Date(agora - janelaOnlineMs) } })
     ]);
     const { contagens, unicos, meses } = resultado[0];
+    const inicioColeta = primeiro?.dia || null;
+    const historico = resumirHistoricoInscricoes(inscricoesHistoricas);
     res.set('Cache-Control', 'private, no-store')
       .json({
-        ...resumirAcessos(dias, contagens, unicos[0]?.total || 0, online.length, meses, primeiro?.dia || dias.at(-1)),
-        inicioColeta: primeiro?.dia || null,
-        inscricoesHistoricas: resumirHistoricoInscricoes(inscricoesHistoricas)
+        ...resumirAcessos(dias, contagens, unicos[0]?.total || 0, online.length, meses, inicioColeta || dias.at(-1)),
+        inicioColeta,
+        inscricoesHistoricas: historico,
+        atividade: resumirAtividade(dias, contagens, historico, inicioColeta, mensal)
       });
   } catch (erro) {
     next(erro);

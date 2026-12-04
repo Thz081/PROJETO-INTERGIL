@@ -1,7 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { diaLocal, diasRecentes, janelaOnlineMs, resumirAcessos,
-  inicioHistoricoInscricoes, fimHistoricoInscricoes, resumirHistoricoInscricoes } = require('../src/edicao/acessos');
+  inicioHistoricoInscricoes, fimHistoricoInscricoes, resumirHistoricoInscricoes,
+  quantidadeDeDiasDoEvento, resumirAtividade } = require('../src/edicao/acessos');
 
 test('o dia de visita vira à meia-noite em Pernambuco', () => {
   assert.equal(diaLocal(Date.parse('2026-12-03T02:59:59Z')), '2026-12-02');
@@ -56,4 +57,29 @@ test('o histórico de inscrições cobre os quatro dias locais e mantém dias se
       { periodo: '2026-12-02', total: 3 }
     ]
   });
+});
+
+test('o período desde 29/11 cresce na virada do dia em Pernambuco', () => {
+  assert.equal(quantidadeDeDiasDoEvento(Date.parse('2026-12-05T02:59:59Z')), 6);
+  assert.equal(quantidadeDeDiasDoEvento(Date.parse('2026-12-05T03:00:00Z')), 7);
+});
+
+test('a atividade intercala as fontes, mantém a média e agrupa o total por mês', () => {
+  const dias = diasRecentes(Date.parse('2026-12-04T12:00:00Z'), 6);
+  const historico = resumirHistoricoInscricoes(dias.slice(0, 4).map((_id, i) => ({ _id, total: 10 + i })));
+  const medidos = [{ _id: '2026-12-03', visitantes: 21 }, { _id: '2026-12-04', visitantes: 16 }];
+  const atividade = resumirAtividade(dias, medidos, historico, '2026-12-03', false);
+
+  assert.deepEqual(atividade.serie.map(dia => dia.inscricoes + dia.acessos), [10, 11, 12, 13, 21, 16]);
+  assert.equal(atividade.total, 83);
+  assert.equal(atividade.media, 83 / 6);
+  assert.equal(atividade.acessos, 37);
+  assert.equal(atividade.inscricoes, 46);
+
+  assert.deepEqual(resumirAtividade(dias, medidos, historico, '2026-12-03', true).serie, [
+    { periodo: '2026-11', acessos: 0, inscricoes: 21 },
+    { periodo: '2026-12', acessos: 37, inscricoes: 25 }
+  ]);
+  assert.equal(resumirAtividade(dias.slice(-1), medidos, historico, '2026-12-03', false).total, 16);
+  assert.equal(resumirAtividade(dias, medidos, historico, '2026-12-02', false).inscricoes, 33);
 });

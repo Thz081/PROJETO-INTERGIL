@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { diaLocal, diasRecentes, janelaOnlineMs, resumirAcessos } = require('../src/edicao/acessos');
+const { diaLocal, diasRecentes, janelaOnlineMs, resumirAcessos,
+  inicioHistoricoInscricoes, fimHistoricoInscricoes, resumirHistoricoInscricoes } = require('../src/edicao/acessos');
 
 test('o dia de visita vira à meia-noite em Pernambuco', () => {
   assert.equal(diaLocal(Date.parse('2026-12-03T02:59:59Z')), '2026-12-02');
@@ -38,4 +39,21 @@ test('dias anteriores à coleta não entram no gráfico nem na média', () => {
   const resultado = resumirAcessos(dias, [{ _id: dias[2], visitantes: 4 }], 4, 0, undefined, dias[2]);
   assert.equal(resultado.media, 4);
   assert.deepEqual(resultado.serie, [{ periodo: dias[2], visitantes: 4 }]);
+});
+
+test('o histórico de inscrições cobre os quatro dias locais e mantém dias sem registros', () => {
+  assert.equal(inicioHistoricoInscricoes.toISOString(), '2026-11-29T03:00:00.000Z');
+  assert.equal(fimHistoricoInscricoes.toISOString(), '2026-12-03T03:00:00.000Z');
+  assert.deepEqual(resumirHistoricoInscricoes([
+    { _id: '2026-12-02', total: 3 },
+    { _id: '2026-11-29', total: 2 }
+  ]), {
+    total: 5,
+    serie: [
+      { periodo: '2026-11-29', total: 2 },
+      { periodo: '2026-11-30', total: 0 },
+      { periodo: '2026-12-01', total: 0 },
+      { periodo: '2026-12-02', total: 3 }
+    ]
+  });
 });

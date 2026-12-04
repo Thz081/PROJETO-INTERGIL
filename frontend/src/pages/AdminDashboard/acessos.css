@@ -20,3 +20,8 @@
 .painel-acessos-trilho { height: 10px; border-radius: 2px; background: var(--painel-campo); }
 .painel-acessos-trilho > span { display: block; height: 100%; border-radius: inherit; background: var(--golden-yellow); }
 .painel-acessos-nota { color: var(--text-secondary); font-size: .88rem; }
+
+.painel-acessos-historico { border-top: 1px solid var(--painel-borda); margin-top: 20px; padding-top: 16px; }
+.painel-acessos-historico h4 { margin: 0 0 6px; }
+.painel-acessos-historico > p { margin: 0 0 10px; }
+.painel-acessos-historico .painel-acessos-trilho > span { background: var(--arm-turquesa); }

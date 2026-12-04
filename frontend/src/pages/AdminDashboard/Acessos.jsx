@@ -2,9 +2,20 @@ import React, { useEffect, useState } from 'react';
 import api from '../../api';
 import './acessos.css';
 
-const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const diaCurto = dia => dia.slice(8) + '/' + dia.slice(5, 7);
 const mesCurto = mes => mes.slice(5) + '/' + mes.slice(0, 4);
+
+function GraficoAcessos({ serie, mensal = false }) {
+  const maximo = Math.max(1, ...serie.map(({ total }) => total));
+  return <ol className="painel-acessos-grafico">
+    {serie.map(({ periodo, total }) => <li key={periodo}>
+      <time dateTime={periodo}>{mensal ? mesCurto(periodo) : diaCurto(periodo)}</time>
+      <span className="painel-acessos-trilho" aria-hidden="true"><span style={{ width: (total * 100 / maximo) + '%' }}/></span>
+      <span>{numero.format(total)}</span>
+    </li>)}
+  </ol>;
+}
 
 export default function Acessos() {
   const [dias, setDias] = useState('7');
@@ -27,7 +38,7 @@ export default function Acessos() {
 
   const resumo = consulta?.dias === dias ? consulta.data : null;
   const erro = consulta?.dias === dias && consulta.erro;
-  const maximo = resumo ? Math.max(1, ...resumo.serie.map(item => item.visitantes)) : 1;
+  const historico = resumo?.inscricoesHistoricas;
 
   return <section className="admin-card painel-acessos" aria-labelledby="painel-acessos-titulo">
     <div className="painel-linha painel-linha-entre">
@@ -58,14 +69,15 @@ export default function Acessos() {
         ].map(([rotulo, valor]) => <div key={rotulo}><dt>{rotulo}</dt><dd>{numero.format(valor)}</dd></div>)}
       </dl>
       <h4>Visitantes por {resumo.agrupamento === 'mes' ? 'mês' : 'dia'}</h4>
-      <ol className="painel-acessos-grafico">
-        {resumo.serie.map(({ periodo, visitantes }) => <li key={periodo}>
-          <time dateTime={periodo}>{resumo.agrupamento === 'mes' ? mesCurto(periodo) : diaCurto(periodo)}</time>
-          <span className="painel-acessos-trilho" aria-hidden="true"><span style={{ width: (visitantes * 100 / maximo) + '%' }}/></span>
-          <span>{numero.format(visitantes)}</span>
-        </li>)}
-      </ol>
-      <p className="painel-acessos-nota">{resumo.inicioColeta ? 'Dados desde ' + diaCurto(resumo.inicioColeta) + '/' + resumo.inicioColeta.slice(0, 4) + '. ' : 'Aguardando o primeiro acesso registrado. '}A estimativa conta navegadores. Online usa sinais dos últimos dois minutos. Visitas no período somam um acesso por navegador em cada dia.</p>
+      <GraficoAcessos serie={resumo.serie.map(({ periodo, visitantes }) => ({ periodo, total: visitantes }))}
+        mensal={resumo.agrupamento === 'mes'}/>
+      <p className="painel-acessos-nota">{resumo.inicioColeta ? 'Coleta de visitas desde ' + diaCurto(resumo.inicioColeta) + '/' + resumo.inicioColeta.slice(0, 4) + '. ' : 'Aguardando o primeiro acesso registrado. '}Online usa sinais dos últimos dois minutos. Visitas no período somam um acesso por navegador em cada dia.</p>
+      {historico && <div className="painel-acessos-historico">
+        <h4>Inscrições confirmadas · 29/11 a 02/12</h4>
+        <p><strong>{numero.format(historico.total)}</strong> alunos no período</p>
+        <GraficoAcessos serie={historico.serie}/>
+        <p className="painel-acessos-nota">Histórico pelas datas gravadas nas inscrições até 02/12 às 23h59, horário de Pernambuco.</p>
+      </div>}
     </>}
   </section>;
 }

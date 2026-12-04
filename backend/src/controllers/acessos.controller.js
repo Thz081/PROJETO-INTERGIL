@@ -1,6 +1,10 @@
 const { createHash } = require('node:crypto');
 const Acesso = require('../models/acesso.model');
-const { diaLocal, diasRecentes, janelaOnlineMs, resumirAcessos } = require('../edicao/acessos');
+const Inscricao = require('../models/inscricao.model');
+const {
+  diaLocal, diasRecentes, janelaOnlineMs, resumirAcessos,
+  inicioHistoricoInscricoes, fimHistoricoInscricoes, resumirHistoricoInscricoes
+} = require('../edicao/acessos');
 
 const diasDeHistorico = 400;
 const duracaoHistorico = diasDeHistorico * 86_400_000;
@@ -53,7 +57,17 @@ function consultarHistorico(dias, agora, mensal) {
       { $match: { dia: { $gte: dias[0], $lte: hoje } } },
       { $facet: agrupamentos }
     ]).exec(),
-    Acesso.findOne().sort('dia').select('dia -_id').lean()
+    Acesso.findOne().sort('dia').select('dia -_id').lean(),
+    Inscricao.aggregate([
+      { $match: {
+        data_inscricao: { $gte: inicioHistoricoInscricoes, $lt: fimHistoricoInscricoes },
+        'modalidades.0': { $exists: true }
+      } },
+      { $group: {
+        _id: { $dateToString: { date: '$data_inscricao', format: '%Y-%m-%d', timezone: 'America/Fortaleza' } },
+        total: { $sum: 1 }
+      } }
+    ]).exec()
   ]);
   consultasRecentes.set(chave, { hoje, expira: agora + 60_000, resultado });
   resultado.catch(() => {
@@ -69,7 +83,7 @@ async function listarAcessos(req, res, next) {
   const agora = Date.now();
   const dias = diasRecentes(agora, quantidade);
   try {
-    const [[resultado, primeiro], online] = await Promise.all([
+    const [[resultado, primeiro, inscricoesHistoricas], online] = await Promise.all([
       consultarHistorico(dias, agora, quantidade === 365),
       Acesso.distinct('visitante', { ultimoEm: { $gte: new Date(agora - janelaOnlineMs) } })
     ]);
@@ -77,7 +91,8 @@ async function listarAcessos(req, res, next) {
     res.set('Cache-Control', 'private, no-store')
       .json({
         ...resumirAcessos(dias, contagens, unicos[0]?.total || 0, online.length, meses, primeiro?.dia || dias.at(-1)),
-        inicioColeta: primeiro?.dia || null
+        inicioColeta: primeiro?.dia || null,
+        inscricoesHistoricas: resumirHistoricoInscricoes(inscricoesHistoricas)
       });
   } catch (erro) {
     next(erro);

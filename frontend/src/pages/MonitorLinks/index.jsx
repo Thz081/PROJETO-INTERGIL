@@ -7,13 +7,16 @@ const documentos = {
   chaveamento: { nome: 'Chaveamento', campo: 'linkChaveamento' }
 };
 
-function PublicarDocumento({ tipo, modalidade, formato, publicado, atualizar }) {
+const generos = { M: 'masculino', F: 'feminino' };
+
+function PublicarDocumento({ tipo, modalidade, formato, genero, publicado, atualizar }) {
   const [arquivos, selecionar] = useState([]);
   const [link, definirLink] = useState('');
   const [ocupado, ocupar] = useState('');
   const [progresso, setProgresso] = useState(null);
   const [retorno, responder] = useState(null);
-  const rotulo = documentos[tipo].nome;
+  const rotulo = documentos[tipo].nome + (genero ? ' ' + generos[genero] : '');
+  const destino = { modId: modalidade, subNome: formato, tipoLink: tipo, generoChaveamento: genero };
   const temPublicado = Boolean(publicado && publicado !== '#');
 
   async function remover() {
@@ -21,8 +24,8 @@ function PublicarDocumento({ tipo, modalidade, formato, publicado, atualizar }) 
     ocupar('removendo');
     responder(null);
     try {
-      await api.post('/monitor/links', { modId: modalidade, subNome: formato, tipoLink: tipo, url: '#', urlAnterior: publicado });
-      atualizar(modalidade, formato, tipo, '#');
+      await api.post('/monitor/links', { ...destino, url: '#', urlAnterior: publicado });
+      atualizar(modalidade, formato, tipo, '#', genero);
       responder({ mensagem: rotulo + ' removido.' });
     } catch (falha) {
       responder({ erro: true, mensagem: falha.response?.data?.message || 'Não foi possível remover. Tente novamente.' });
@@ -42,18 +45,20 @@ function PublicarDocumento({ tipo, modalidade, formato, publicado, atualizar }) 
         const dados = new FormData();
         dados.set('modId', modalidade);
         dados.set('subNome', formato);
+        if (genero) dados.set('generoChaveamento', genero);
         dados.set(tipo, arquivos[0]);
         setProgresso(0);
         resposta = await api.post('/monitor/upload-' + tipo, dados, {
           onUploadProgress: e => { if (e.total) setProgresso(Math.round(e.loaded * 100 / e.total)); }
         });
       } else {
-        resposta = await api.post('/monitor/links', { modId: modalidade, subNome: formato, tipoLink: tipo, url: link.trim() });
+        resposta = await api.post('/monitor/links', { ...destino, url: link.trim() });
       }
       const atualizada = resposta.data.modalidade;
+      const opcao = atualizada.submodalidades?.find(opcao => opcao.nome === formato);
       const url = formato === 'Geral' ? atualizada[documentos[tipo].campo]
-        : atualizada.submodalidades.find(opcao => opcao.nome === formato)?.[tipo];
-      atualizar(modalidade, formato, tipo, url);
+        : genero ? opcao?.chaveamentosPorGenero?.[genero] : opcao?.[tipo];
+      atualizar(modalidade, formato, tipo, url, genero);
       selecionar([]);
       definirLink('');
       responder({ mensagem: rotulo + ' publicado.' });
@@ -107,12 +112,15 @@ export default function MonitorLinks() {
 
   const modalidade = modalidades.find(item => String(item._id) === modId);
   const alvo = formato === 'Geral' ? modalidade : modalidade?.submodalidades.find(item => item.nome === formato);
-  function atualizar(id, destino, tipo, url) {
+  function atualizar(id, destino, tipo, url, genero) {
     setModalidades(lista => lista.map(item => {
       if (String(item._id) !== id) return item;
       if (destino === 'Geral') return { ...item, [documentos[tipo].campo]: url };
-      return { ...item, submodalidades: item.submodalidades.map(opcao =>
-        opcao.nome === destino ? { ...opcao, [tipo]: url } : opcao) };
+      return { ...item, submodalidades: item.submodalidades.map(opcao => {
+        if (opcao.nome !== destino) return opcao;
+        if (!genero) return { ...opcao, [tipo]: url };
+        return { ...opcao, chaveamentosPorGenero: { ...opcao.chaveamentosPorGenero, [genero]: url } };
+      }) };
     }));
   }
 
@@ -144,9 +152,17 @@ export default function MonitorLinks() {
       </div>
     </section>}
     {alvo && <div className="painel-grade painel-documentos">
-      {Object.entries(documentos).map(([tipo, config]) => <PublicarDocumento key={modId + '/' + formato + '/' + tipo}
-        tipo={tipo} modalidade={modId} formato={formato} atualizar={atualizar}
-        publicado={alvo[formato === 'Geral' ? config.campo : tipo]}/>)}
+      {Object.entries(documentos).filter(([tipo]) => tipo !== 'chaveamento' || !alvo.chaveamentosPorGenero ||
+        (alvo.chaveamento && alvo.chaveamento !== '#')).map(([tipo, config]) => (
+        <PublicarDocumento key={modId + '/' + formato + '/' + tipo}
+          tipo={tipo} modalidade={modId} formato={formato} atualizar={atualizar}
+          publicado={alvo[formato === 'Geral' ? config.campo : tipo]}/>
+      ))}
+      {alvo.chaveamentosPorGenero && Object.keys(generos).map(genero => (
+        <PublicarDocumento key={modId + '/' + formato + '/' + genero}
+          tipo="chaveamento" genero={genero} modalidade={modId} formato={formato} atualizar={atualizar}
+          publicado={alvo.chaveamentosPorGenero[genero]}/>
+      ))}
     </div>}
   </>;
 }

@@ -4,6 +4,8 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const Aluno = require('/app/src/models/aluno.model');
 const Monitor = require('/app/src/models/monitor.model');
+const Modalidade = require('/app/src/models/modalidade.model');
+const { iniciar } = require('/app/src/edicao/iniciar');
 
 const matricula = '99001001';
 const senha = 'senha-sintetica-monitoria';
@@ -25,7 +27,7 @@ async function testar() {
   assert.equal(await Aluno.countDocuments(), 0, 'Execute em um Compose isolado com banco novo.');
   const aluno = await Aluno.create({ nome, turma, n_inscricao: matricula, sexo: 'M', data_nascimento: '01/01/2010' });
   const fora = await Monitor.create({ nome: 'Monitor externo sintético', matricula: '99001002',
-    senha: await bcrypt.hash(senha, 4), modalidadesIds: [107] });
+    senha: await bcrypt.hash(senha, 4), modalidadesIds: [103, 107] });
   const vinculo = [{ matricula, turma, nome, modalidades: [
     { slug: 'mobile-legends' }, { slug: 'basquete', formatos: ['3×3 · Masculino', '3×3 · Feminino'] }
   ] }];
@@ -81,6 +83,44 @@ async function testar() {
       modId, subNome, tipoLink: 'edital', url: 'https://example.test/edital.pdf'
     }, token)).status, esperado);
   }
+  const alvo = { _id: 103, 'submodalidades.nome': 'Individual' };
+  await Modalidade.updateOne(alvo, { $unset: { 'submodalidades.$.chaveamentosPorGenero': 1 } });
+  await iniciar();
+  const obterFutmesa = async () => (await Modalidade.findById(103).lean()).submodalidades;
+  const antes = await obterFutmesa();
+  assert.deepEqual(antes.map(opcao => opcao.nome), ['Individual', 'Dupla · Masculino', 'Dupla · Feminino']);
+  assert.deepEqual(antes[0].chaveamentosPorGenero, { M: '#', F: '#' });
+
+  const publicar = async genero => {
+    const dados = new FormData();
+    dados.set('modId', '103');
+    dados.set('subNome', 'Individual');
+    dados.set('generoChaveamento', genero);
+    dados.set('chaveamento', new Blob(['%PDF-1.4\n%%EOF'], { type: 'application/pdf' }), 'chave.pdf');
+    const resposta = await fetch('http://localhost:3001/api/monitor/upload-chaveamento', {
+      method: 'POST', body: dados, headers: { Authorization: 'Bearer ' + externo.dados.token }
+    });
+    assert.equal(resposta.status, 200, await resposta.clone().text());
+    return (await resposta.json()).modalidade.submodalidades[0].chaveamentosPorGenero[genero];
+  };
+  const masculino = await publicar('M');
+  const feminino = await publicar('F');
+  assert.notEqual(masculino, feminino);
+  await iniciar();
+  const depois = await obterFutmesa();
+  assert.deepEqual(depois[0].chaveamentosPorGenero, { M: masculino, F: feminino });
+  assert.deepEqual(depois.slice(1), antes.slice(1));
+  assert.equal(depois[0].edital, antes[0].edital);
+  assert.equal(depois[0].genero, 'X');
+
+  const remover = { modId: 103, subNome: 'Individual', generoChaveamento: 'F',
+    tipoLink: 'chaveamento', url: '#', urlAnterior: feminino };
+  assert.equal((await chamar('/monitor/links', 'POST', remover, token)).status, 403);
+  assert.equal((await chamar('/monitor/links', 'POST', { ...remover, generoChaveamento: 'X' }, externo.dados.token)).status, 400);
+  assert.equal((await chamar('/monitor/links', 'POST', { ...remover, urlAnterior: masculino }, externo.dados.token)).status, 409);
+  assert.equal((await chamar('/monitor/links', 'POST', remover, externo.dados.token)).status, 200);
+  assert.deepEqual((await obterFutmesa())[0].chaveamentosPorGenero, { M: masculino, F: '#' });
+
   await Aluno.updateOne({ _id: aluno._id }, { $inc: { versaoAcesso: 1 } });
   assert.equal((await chamar('/monitor/horarios', 'GET', undefined, token)).status, 401);
   assert.equal((await entrarMonitor()).status, 200);

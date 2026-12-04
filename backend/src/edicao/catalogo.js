@@ -14,6 +14,7 @@ const salas = nomes.map((nome, i) => ({
 const quadra = 'Esportes de quadra';
 const tabuleiro = 'Jogos de tabuleiro';
 const digitais = 'Jogos digitais';
+const chaveamentosFutmesaIndividual = { M: '#', F: '#' };
 const freeFireMapaAberto = { ...opcao('Mapa aberto', 5), isPrincipal: true };
 function modalidade(_id, nome, slug, categoria, submodalidades, maxEscolhas = 1) {
   const imagem = '/images/gravuras/' + slug + '.webp';
@@ -23,7 +24,9 @@ function modalidade(_id, nome, slug, categoria, submodalidades, maxEscolhas = 1)
 const modalidades = [
   modalidade(101, 'Futsal', 'futsal', quadra, porSexo(8)),
   modalidade(102, 'Quadrado', 'quadrado', quadra, porSexo(2)),
-  modalidade(103, 'Futmesa', 'futmesa', quadra, [opcao('Individual', 2), ...porSexo(2, 'Dupla · ')], 2),
+  modalidade(103, 'Futmesa', 'futmesa', quadra, [
+    { ...opcao('Individual', 2), chaveamentosPorGenero: chaveamentosFutmesaIndividual }, ...porSexo(2, 'Dupla · ')
+  ], 2),
   modalidade(104, 'Vôlei', 'volei', quadra, porSexo(10)),
   modalidade(105, 'Vôleimesa', 'voleimesa', quadra, porSexo(4)),
   modalidade(106, 'Vôlei quase de praia', 'volei-quase-de-praia', quadra, porSexo(4)),
@@ -51,4 +54,4 @@ const modalidades = [
   modalidade(127, 'RPG', 'rpg', 'Jogos de imaginação', ['RPG de mesa', 'Card Game', 'Cosplay', 'PVP'].map(n => opcao(n)), 4)
 ];
 const categoriasModalidades = [...new Set(modalidades.map(modalidade => modalidade.categoria)), 'Outras modalidades'];
-module.exports = { modalidades, salas, categoriasModalidades, freeFireMapaAberto };
+module.exports = { modalidades, salas, categoriasModalidades, freeFireMapaAberto, chaveamentosFutmesaIndividual };

@@ -43,3 +43,15 @@ test('chaveamentos usam seus próprios campos e respeitam a atribuição por for
     modalidade: 'Futsal', categoria: 'Outras modalidades', formatos: [{ nome: 'Masculino', monitores: ['Monitor masculino'] }]
   }]);
 });
+
+test('a pendência de chaveamento Futmesa individual distingue os dois anexos e preserva a monitoria', () => {
+  const modalidades = [{ _id: 103, nome: 'Futmesa', submodalidades: [{
+    nome: 'Individual', edital: '/regulamento.pdf', chaveamentosPorGenero: { M: '/masculino.pdf', F: '#' }
+  }] }];
+  const monitores = [{ nome: 'Monitor de Futmesa', modalidadesIds: [103],
+    restricoesFormato: [{ modalidadeId: 103, formatos: ['Individual'] }] }];
+  assert.deepEqual(listarDocumentosPendentes(modalidades, monitores, 'edital'), []);
+  assert.deepEqual(listarDocumentosPendentes(modalidades, monitores, 'chaveamento')[0].formatos, [
+    { nome: 'Individual · Feminino', monitores: ['Monitor de Futmesa'] }
+  ]);
+});

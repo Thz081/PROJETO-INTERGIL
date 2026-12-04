@@ -6,7 +6,7 @@ const Aluno = require('../models/aluno.model');
 const Hall = require('../models/hall.model');
 const Podio = require('../models/podio.model');
 const historico = require('./historico.json');
-const { modalidades, salas, freeFireMapaAberto } = require('./catalogo');
+const { modalidades, salas, freeFireMapaAberto, chaveamentosFutmesaIndividual } = require('./catalogo');
 const { movimentosIniciais } = require('./pontuacao');
 const { chaveTurma } = require('./regras');
 const horarios = require('./horarios');
@@ -101,6 +101,10 @@ async function iniciar() {
       { $max: { maxEscolhas: 2 } }, { session });
     await Controle.create([{ _id: 'futmesa-dois-formatos-2026' }], { session });
   });
+  await Modalidade.updateOne({
+    slug: 'futmesa',
+    submodalidades: { $elemMatch: { nome: 'Individual', chaveamentosPorGenero: { $exists: false } } }
+  }, { $set: { 'submodalidades.$.chaveamentosPorGenero': chaveamentosFutmesaIndividual } });
   await mongoose.connection.transaction(async session => {
     if (await Controle.exists({ _id: 'atletismo-provas-independentes-2026' }).session(session)) return;
     await Controle.updateOne({ _id: 'vagas' }, { $inc: { versao: 1 } }, { session });

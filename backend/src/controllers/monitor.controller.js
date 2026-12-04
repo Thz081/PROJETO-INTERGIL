@@ -178,18 +178,24 @@ const getModalidadesParaLinks = rota(async (req, res) => {
 });
 
 async function gravarLink(req, res, tipo, url, urlAnterior) {
-  const { modId, subNome = 'Geral' } = req.body;
+  const { modId, subNome = 'Geral', generoChaveamento } = req.body;
   const id = modalidadePermitida(req, modId);
   if (!['edital', 'chaveamento'].includes(tipo)) erro(400, 'Escolha edital ou chaveamento.');
   if (typeof subNome !== 'string' || !subNome.trim()) erro(400, 'Escolha um formato.');
   autorizarFormato(req, id, subNome);
+  if (generoChaveamento !== undefined &&
+      (tipo !== 'chaveamento' || subNome === 'Geral' || !['M', 'F'].includes(generoChaveamento))) {
+    erro(400, 'Escolha o chaveamento masculino ou feminino de um formato.');
+  }
   const filtro = { _id: id };
+  const campoFormato = generoChaveamento ? 'chaveamentosPorGenero.' + generoChaveamento : tipo;
   let campo = tipo === 'edital' ? 'linkEdital' : 'linkChaveamento';
   if (subNome !== 'Geral') {
     const formato = { nome: subNome };
-    if (urlAnterior !== undefined) formato[tipo] = urlAnterior;
+    if (generoChaveamento) formato[campoFormato] = { $exists: true };
+    if (urlAnterior !== undefined) formato[campoFormato] = urlAnterior;
     filtro.submodalidades = { $elemMatch: formato };
-    campo = 'submodalidades.$.' + tipo;
+    campo = 'submodalidades.$.' + campoFormato;
   } else if (urlAnterior !== undefined) {
     filtro[campo] = urlAnterior;
   }
@@ -200,7 +206,8 @@ async function gravarLink(req, res, tipo, url, urlAnterior) {
     erro(404, 'Modalidade ou formato não encontrado.');
   }
   if (req.file) req.arquivoPublicado = true;
-  await registrar(req, `${url === '#' ? 'Removeu' : 'Atualizou'} ${tipo} de ${modalidade.nome} · ${subNome}`);
+  const genero = generoChaveamento ? ' · ' + (generoChaveamento === 'M' ? 'Masculino' : 'Feminino') : '';
+  await registrar(req, `${url === '#' ? 'Removeu' : 'Atualizou'} ${tipo} de ${modalidade.nome} · ${subNome}${genero}`);
   res.json({ modalidade: limitarVisao(req, modalidade.toObject()) });
 }
 

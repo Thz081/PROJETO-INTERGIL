@@ -52,3 +52,21 @@ test('RPG de mesa precisa de cinco e PVP precisa de dois; Card Game e Cosplay sÃ
   registros.push(inscricao('RPG de mesa', 'PVP'));
   assert.deepEqual(gerarRelatorioWo([sala], [rpg], registros)[0].pendencias, []);
 });
+
+test('trÃªs atletas em uma modalidade de duplas formam um par e deixam um inscrito sem par', () => {
+  const sala = salas[0];
+  const modalidade = modalidades.find(m => m.slug === 'volei-quase-de-praia');
+  const inscricoes = Array.from({ length: 4 }, (_, i) => ({
+    aluno: { turma: sala.turma },
+    modalidades: i < 3 ? ['106-0'] : []
+  }));
+  const pendencias = () => gerarRelatorioWo([sala], [modalidade], inscricoes)[0].pendencias;
+  assert.deepEqual(pendencias().find(item => item.genero === 'M'), {
+    modalidade: modalidade.nome, formato: 'Masculino', genero: 'M',
+    inscritos: 3, minimo: 2, faltam: 1, situacao: 'Equipe incompleta',
+    duplasCompletas: 1, inscritosSemPar: 1
+  });
+  assert.equal(pendencias().find(item => item.genero === 'F').situacao, 'Sem inscritos');
+  inscricoes[3].modalidades = ['106-0'];
+  assert.equal(pendencias().some(item => item.genero === 'M'), false);
+});

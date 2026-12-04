@@ -24,7 +24,9 @@ export default function RelatorioWo() {
     .map(sala => ({ ...sala, pendencias: sala.pendencias.filter(item =>
       (!genero || item.genero === genero) && (!situacao || item.situacao === situacao)) }));
   const selecionadas = selecionar(relatorio || []);
-  const total = selecionadas.reduce((soma, sala) => soma + sala.pendencias.length, 0);
+  const pendencias = selecionadas.flatMap(sala => sala.pendencias);
+  const total = pendencias.length;
+  const semPar = pendencias.reduce((soma, item) => soma + (item.inscritosSemPar ?? 0), 0);
 
   async function baixar() {
     setExportando(true);
@@ -42,7 +44,7 @@ export default function RelatorioWo() {
 
   return <section className="admin-card" aria-labelledby="lista-wo">
     <h3 id="lista-wo">W.O. por falta de jogadores</h3>
-    <p>Confira as equipes abaixo do mínimo por formato. As partidas e a aplicação de W.O. são confirmadas pela organização.</p>
+    <p>Confira equipes abaixo do mínimo e inscrições sem par. As duplas completas seguem aptas. A organização confirma os W.O. de cada partida.</p>
     {!relatorio && !erro && <p role="status">Consultando inscrições…</p>}
     {erro && <p role="alert" className="painel-retorno erro">{erro}{!relatorio &&
       <button className="painel-secundario" type="button" onClick={() => { setErro(''); tentar(n => n + 1); }}>Tentar novamente</button>}
@@ -69,7 +71,8 @@ export default function RelatorioWo() {
         </label>
       </div>
       <div className="painel-linha painel-linha-entre lista-gestao-exportacao">
-        <small aria-live="polite">{total} {total === 1 ? 'pendência' : 'pendências'} em {selecionadas.length} {selecionadas.length === 1 ? 'turma' : 'turmas'} na seleção</small>
+        <small aria-live="polite">{total} {total === 1 ? 'pendência' : 'pendências'} em {selecionadas.length} {selecionadas.length === 1 ? 'turma' : 'turmas'} na seleção
+          {semPar > 0 && ` · ${semPar} ${semPar === 1 ? 'inscrição sem par' : 'inscrições sem par'}`}</small>
         <button type="button" className="painel-secundario" disabled={exportando || !selecionadas.length} onClick={baixar}>
           <FaFileExcel aria-hidden="true"/> {exportando ? 'Gerando Excel…' : 'Baixar Excel de W.O.'}
         </button>
@@ -82,10 +85,11 @@ export default function RelatorioWo() {
             {!sala.pendencias.length ? <p>Sem pendências nesta seleção.</p> :
               <div className="painel-tabela-scroll" role="region" aria-label={`Pendências de ${sala.turma}`} tabIndex={0}>
                 <table className="lista-gestao-tabela">
-                  <thead><tr><th>Modalidade</th><th>Formato</th><th>Inscritos</th><th>Mínimo</th><th>Faltam</th><th>Situação</th></tr></thead>
+                  <thead><tr><th>Modalidade</th><th>Formato</th><th>Inscritos</th><th>Mínimo</th><th>Faltam</th><th>Duplas completas</th><th>Sem par</th><th>Situação</th></tr></thead>
                   <tbody>{sala.pendencias.map(item => <tr key={item.modalidade + item.formato}>
                     <th scope="row">{item.modalidade}</th><td>{item.formato}</td><td>{item.inscritos}</td>
-                    <td>{item.minimo ?? '—'}</td><td>{item.faltam ?? '—'}</td><td>{item.situacao}</td>
+                    <td>{item.minimo ?? '—'}</td><td>{item.faltam ?? '—'}</td>
+                    <td>{item.duplasCompletas ?? '—'}</td><td>{item.inscritosSemPar ?? '—'}</td><td>{item.situacao}</td>
                   </tr>)}</tbody>
                 </table>
               </div>}

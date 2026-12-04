@@ -1,6 +1,11 @@
 const mongoose = require('mongoose');
 
-// Schema da Submodalidade (Mantém igual)
+const chaveamentosPorGeneroSchema = new mongoose.Schema({
+    M: { type: String, default: '#' },
+    F: { type: String, default: '#' }
+}, { _id: false });
+
+// Schema da Submodalidade
 const submodalidadeSchema = new mongoose.Schema({
     nome: { type: String, required: true },
     isPrincipal: { type: Boolean, default: false },
@@ -8,6 +13,7 @@ const submodalidadeSchema = new mongoose.Schema({
     genero: { type: String, default: 'X' },
     edital: { type: String, default: '#' },
     chaveamento: { type: String, default: '#' },
+    chaveamentosPorGenero: { type: chaveamentosPorGeneroSchema, default: undefined },
     max_inscritos: { type: Number, default: null } 
 }, { _id: false }); 
 

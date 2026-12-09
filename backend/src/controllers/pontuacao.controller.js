@@ -116,8 +116,6 @@ exports.salvarPodio = rota(async (req, res) => {
     falha(400, 'Informe a modalidade, o formato e as três posições do pódio.');
   const vencedoras = posicoes.filter(id => id !== null);
   vencedoras.forEach(validarSalaId);
-  if (new Set(vencedoras.map(id => id.toLowerCase())).size !== vencedoras.length)
-    falha(400, 'Cada sala pode ocupar apenas uma posição neste pódio.');
 
   const novasPosicoes = posicoes.map(id => id?.toLowerCase() ?? null);
   await mongoose.connection.transaction(async session => {
@@ -134,17 +132,19 @@ exports.salvarPodio = rota(async (req, res) => {
     const ids = [...new Set([...antigasPosicoes, ...novasPosicoes].filter(Boolean))];
     const salas = await Sala.find({ _id: { $in: ids } }).session(session);
     if (salas.length !== ids.length) falha(400, 'Uma das salas selecionadas não existe mais.');
+    const lugares = (lista, sala) => lista.flatMap((posicao, i) => posicao === String(sala._id) ? [i] : []);
     for (const sala of salas) {
-      const indice = novasPosicoes.indexOf(String(sala._id));
-      if (indice === antigasPosicoes.indexOf(String(sala._id))) continue;
+      const antes = lugares(antigasPosicoes, sala);
+      const depois = lugares(novasPosicoes, sala);
+      if (antes.join() === depois.join()) continue;
       const movimentos = sala.movimentosPontuacao || [];
-      const antigo = movimentos.find(item => item.podio === id);
-      const pontos = pontosPorLugar[indice] || 0;
-      if (!Number.isSafeInteger(sala.pontos - (antigo?.pontos || 0) + pontos)) falha(400, 'A pontuação final é grande demais.');
-      sala.pontos = sala.pontos - (antigo?.pontos || 0) + pontos;
-      sala.movimentosPontuacao = movimentos.filter(item => item.podio !== id);
-      if (pontos) sala.movimentosPontuacao.push({ podio: id, colocacao: indice + 1, pontos,
-        motivo: formato === chaveGeral ? modalidade.nome : `${modalidade.nome} · ${formato}` });
+      const descontar = movimentos.filter(item => item.podio === id).reduce((total, item) => total + item.pontos, 0);
+      const motivo = formato === chaveGeral ? modalidade.nome : `${modalidade.nome} · ${formato}`;
+      const novos = depois.map(i => ({ podio: id, colocacao: i + 1, pontos: pontosPorLugar[i] || 0, motivo })).filter(item => item.pontos);
+      const total = sala.pontos - descontar + novos.reduce((soma, item) => soma + item.pontos, 0);
+      if (!Number.isSafeInteger(total)) falha(400, 'A pontuação final é grande demais.');
+      sala.pontos = total;
+      sala.movimentosPontuacao = [...movimentos.filter(item => item.podio !== id), ...novos];
       await sala.save({ session });
     }
     await Podio.updateOne({ _id: id }, { $set: { modalidadeId, formato, posicoes: novasPosicoes, versao: versao + 1 } }, { upsert: true, session });

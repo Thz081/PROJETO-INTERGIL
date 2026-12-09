@@ -1,0 +1,128 @@
+/* Cores por nível: do mais leve ao gravíssimo. */
+.gestao-punicoes .punicao-leve { --nivel: #e9c46a; }
+.gestao-punicoes .punicao-moderada { --nivel: #ff904e; }
+.gestao-punicoes .punicao-grave { --nivel: #ef6461; }
+.gestao-punicoes .punicao-gravissima { --nivel: #c23b6b; }
+
+.gestao-punicoes fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 16px; }
+.gestao-punicoes h3 { margin: 0; }
+.gestao-punicoes .punicao-marca {
+  display: inline-block; width: .62em; height: .62em; margin-right: 7px; border-radius: 2px;
+  background: var(--nivel); transform: rotate(45deg); vertical-align: .08em;
+}
+
+/* Topo: aplicar (largo) + valores (estreito) lado a lado no desktop. */
+.gestao-punicoes .punicao-topo { display: grid; gap: 17px; align-items: start; }
+.painel-equipe #painel-conteudo .gestao-punicoes .punicao-topo > .admin-card { margin: 0; }
+@media (min-width: 1180px) {
+  .gestao-punicoes .punicao-topo { grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); }
+}
+.painel-equipe #painel-conteudo .gestao-punicoes .punicao-lista { margin-top: 17px; }
+.gestao-punicoes .punicao-aplicar { display: grid; gap: 14px; }
+.gestao-punicoes .punicao-sala { max-width: 420px; }
+
+/* Contadores −/+ */
+.gestao-punicoes .punicao-contadores {
+  display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+.gestao-punicoes .punicao-contador {
+  display: grid; gap: 10px; padding: 11px 12px 12px; border: 1px solid #57617e; border-top: 3px solid var(--nivel);
+  border-radius: 6px; background: var(--painel-campo);
+}
+.gestao-punicoes .punicao-contador-nome { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-weight: 700; color: var(--arm-papel); }
+.gestao-punicoes .punicao-contador-nome small { font-weight: 400; color: var(--text-secondary); font-size: .74rem; white-space: nowrap; }
+.gestao-punicoes .punicao-contador-controles { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 6px; }
+.painel-equipe #painel-conteudo .gestao-punicoes .punicao-contador-controles button {
+  display: grid; place-items: center; min-height: 42px; padding: 0; border-radius: 5px; cursor: pointer;
+  border: 1px solid var(--nivel); background: transparent; color: var(--nivel);
+}
+.painel-equipe #painel-conteudo .gestao-punicoes .punicao-contador-controles button:hover:enabled { background: var(--nivel); color: #171b2d; }
+.painel-equipe #painel-conteudo .gestao-punicoes .punicao-contador-controles input {
+  width: 100%; text-align: center; font-weight: 700; font-size: 1.05rem; -moz-appearance: textfield; appearance: textfield;
+}
+.gestao-punicoes input[type=number]::-webkit-inner-spin-button,
+.gestao-punicoes input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Modo de desconto */
+.gestao-punicoes .punicao-modo { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.gestao-punicoes .punicao-modo label {
+  display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; cursor: pointer;
+  border: 1px solid #57617e; border-radius: 6px; transition: border-color .15s, background .15s;
+}
+.gestao-punicoes .punicao-modo label.ativo { border-color: var(--arm-turquesa); background: rgba(104, 221, 221, .07); }
+.gestao-punicoes .punicao-modo input { margin-top: 4px; accent-color: var(--arm-turquesa); width: 17px; height: 17px; flex: none; }
+.gestao-punicoes .punicao-modo span { display: grid; gap: 2px; }
+.gestao-punicoes .punicao-modo small { color: var(--text-secondary); line-height: 1.4; }
+.gestao-punicoes .punicao-modo label:has(input:focus-visible) { outline: 2px solid var(--arm-turquesa); outline-offset: 2px; }
+.gestao-punicoes .punicao-fixos { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+.gestao-punicoes .punicao-fixos label > span:first-child { border-left: 3px solid var(--nivel); padding-left: 7px; }
+.gestao-punicoes .punicao-fixos small, .gestao-punicoes .punicao-opcional { color: var(--text-secondary); font-weight: 400; }
+
+/* Resumo ao vivo */
+.gestao-punicoes .punicao-resumo {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
+  padding: 12px 14px; border-radius: 6px; border: 1px dashed #8190ad; background: #161c30;
+}
+.painel-equipe #painel-conteudo .gestao-punicoes .punicao-resumo p { margin: 0; }
+.gestao-punicoes .punicao-total { font: 1.35rem/1.1 var(--arm-display); color: #ff8f8a; white-space: nowrap; }
+
+/* Valores por nível */
+.gestao-punicoes .punicao-valores { display: grid; gap: 14px; }
+.painel-equipe #painel-conteudo .gestao-punicoes .punicao-valores p { margin: 5px 0 0; color: var(--text-secondary); }
+.gestao-punicoes .punicao-valores-campos { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)); }
+@media (min-width: 1180px) { .gestao-punicoes .punicao-valores-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gestao-punicoes .punicao-campo-pts { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px; }
+.gestao-punicoes .punicao-campo-pts small { color: var(--text-secondary); }
+.painel-equipe #painel-conteudo .gestao-punicoes .punicao-campo-pts input { width: 100%; }
+.painel-equipe #painel-conteudo .gestao-punicoes .punicao-impacto { margin: 0; color: var(--golden-yellow); font-size: .82rem; }
+
+/* Lista por sala */
+.gestao-punicoes .punicao-filtro { width: min(100%, 220px); }
+.gestao-punicoes .punicao-salas { display: grid; gap: 10px; margin-top: 14px; }
+.gestao-punicoes .punicao-vazio { color: var(--text-secondary); }
+.gestao-punicoes .punicao-sala-cartao { border: 1px solid #57617e; border-radius: 6px; background: var(--painel-campo); }
+.gestao-punicoes .punicao-sala-cartao[open] { border-color: #8190ad; }
+.gestao-punicoes .punicao-sala-cartao summary {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 1rem; grid-template-areas: 'logo nome total seta' 'logo chips chips chips';
+  align-items: center; gap: 4px 12px; padding: 10px 12px; cursor: pointer; list-style: none;
+}
+.gestao-punicoes .punicao-sala-cartao summary::-webkit-details-marker { display: none; }
+.gestao-punicoes .punicao-sala-cartao summary::after { grid-area: seta; content: '+'; font-size: 1.2rem; color: var(--arm-laranja); }
+.gestao-punicoes .punicao-sala-cartao[open] summary::after { content: '−'; }
+.gestao-punicoes .punicao-sala-cartao summary:focus-visible { outline: 2px solid var(--arm-turquesa); outline-offset: 3px; }
+.gestao-punicoes .punicao-sala-cartao summary img { grid-area: logo; border-radius: 50%; object-fit: cover; background: #0d1222; }
+.gestao-punicoes .punicao-sala-nome { grid-area: nome; display: grid; min-width: 0; }
+.gestao-punicoes .punicao-sala-nome strong { color: var(--arm-papel); }
+.gestao-punicoes .punicao-sala-nome small { color: var(--text-secondary); }
+.gestao-punicoes .punicao-sala-total { grid-area: total; color: #ff8f8a; white-space: nowrap; }
+.gestao-punicoes .punicao-chips { grid-area: chips; display: flex; flex-wrap: wrap; gap: 5px; }
+.gestao-punicoes .punicao-chip {
+  padding: 1px 8px; border-radius: 999px; font-size: .74rem; font-weight: 700;
+  color: var(--nivel); border: 1px solid var(--nivel); background: color-mix(in srgb, var(--nivel) 12%, transparent);
+}
+
+.gestao-punicoes .punicao-historico { list-style: none; margin: 0; padding: 0 12px 6px; }
+.gestao-punicoes .punicao-historico li {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 11px 0 11px 12px;
+  border-top: 1px solid #333d59; border-left: 3px solid var(--nivel);
+}
+.gestao-punicoes .punicao-historico li > div { display: grid; gap: 2px; min-width: 0; flex: 1 1 260px; }
+.gestao-punicoes .punicao-historico strong { color: var(--arm-papel); }
+.painel-equipe #painel-conteudo .gestao-punicoes .punicao-historico p { margin: 0; overflow-wrap: anywhere; }
+.gestao-punicoes .punicao-historico small { color: var(--text-secondary); }
+.gestao-punicoes .punicao-historico-acoes { display: flex; align-items: center; gap: 10px; }
+.gestao-punicoes .punicao-historico-acoes > strong { color: #ff8f8a; white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .gestao-punicoes .punicao-contadores { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .gestao-punicoes .punicao-contador-controles { grid-template-columns: 40px minmax(0, 1fr) 40px; }
+  .gestao-punicoes .punicao-resumo { flex-direction: column; align-items: flex-start; }
+  .gestao-punicoes .punicao-sala-cartao summary { grid-template-columns: 38px minmax(0, 1fr) auto 1rem; }
+  .gestao-punicoes .punicao-sala-cartao summary img { width: 38px; height: 38px; }
+  .gestao-punicoes .punicao-historico li { padding-left: 9px; }
+  .gestao-punicoes .punicao-historico-acoes { width: 100%; justify-content: space-between; }
+  .painel-equipe #painel-conteudo .gestao-punicoes .punicao-aplicar .painel-linha > button { flex: 1 1 auto; width: auto; }
+}
+@media (max-width: 380px) {
+  .gestao-punicoes .punicao-contadores { grid-template-columns: minmax(0, 1fr); }
+}

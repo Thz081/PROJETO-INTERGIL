@@ -3,6 +3,7 @@ import { FaMinus, FaPlus, FaUndo } from 'react-icons/fa';
 import api, { assetURL } from '../../api';
 import useDadosPontuacao from '../../components/Pontuacao/useDados';
 import EstadoDados from '../../components/Pontuacao/EstadoDados';
+import './style.css';
 
 const data = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Recife' });
 const zeradas = niveis => Object.fromEntries(niveis.map(({ chave }) => [chave, 0]));

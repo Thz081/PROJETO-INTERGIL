@@ -24,8 +24,7 @@ function FormularioPodio({ modalidade, formato, salas, valores, salvar, ocupado 
             definir(anterior => anterior.map((item, i) => i === indice ? id : item));
           }}>
             <option value="">Sem colocação</option>
-            {salas.map(sala => <option key={sala._id} value={sala._id}
-              disabled={posicoes.some((id, i) => i !== indice && id === sala._id)}>{sala.nome} · {sala.turma}</option>)}
+            {salas.map(sala => <option key={sala._id} value={sala._id}>{sala.nome} · {sala.turma}</option>)}
           </select>
         </label>)}
       </div>

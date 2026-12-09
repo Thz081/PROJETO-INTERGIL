@@ -28,6 +28,7 @@ const {
 const { updateConfig, updateLogo } = require('../controllers/config.controller');
 const gestaoController = require('../controllers/gestao.controller.js');
 const pontuacao = require('../controllers/pontuacao.controller');
+const punicoes = require('../controllers/punicao.controller');
 
 // === >>> O IMPORT QUE FALTOU <<< ===
 const hallController = require('../controllers/hall.controller.js'); 
@@ -57,6 +58,10 @@ router.route('/salas/:id')
 router.put('/pontos', pontuacao.lancarPontos);
 router.get('/pontuacao', pontuacao.gestaoPontuacao);
 router.put('/pontuacao/podios/:id', pontuacao.salvarPodio);
+router.get('/punicoes', punicoes.listar);
+router.post('/punicoes', punicoes.aplicar);
+router.put('/punicoes/valores', punicoes.salvarValores);
+router.delete('/punicoes/:id', punicoes.desfazer);
 router.get('/logs', getLogs);
 router.get('/inscricoes', getAllInscricoes);
 router.get('/inscricoes/relatorio-wo', async (_req, res, next) => {

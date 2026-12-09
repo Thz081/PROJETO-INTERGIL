@@ -33,6 +33,7 @@ import AdminListaInscricoes from './pages/AdminListaInscricoes';
 import AdminModalidades from './pages/AdminModalidades';
 import AdminHallFama from './pages/AdminHallFama';
 import AdminPontuacao from './pages/AdminPontuacao';
+import AdminPunicoes from './pages/AdminPunicoes';
 
 // === Páginas Monitor ===
 import MonitorDashboard from './pages/MonitorDashboard';
@@ -73,7 +74,7 @@ function App() {
   const { pathname } = useLocation();
   const gestao = user?.role === 'gestao';
   const loginGestao = pathname === '/login-admin';
-  const areaGestao = gestao && /^\/admin-(?:dashboard|salas|pontuacao|log|lista-inscricoes|momentos)(?:\/|$)/.test(pathname);
+  const areaGestao = gestao && /^\/admin-(?:dashboard|salas|pontuacao|punicoes|log|lista-inscricoes|momentos)(?:\/|$)/.test(pathname);
   if (!loginGestao && estadoConfig === 'carregando') {
     return <main className="intergil-manutencao"><p role="status">Carregando o Intergil…</p></main>;
   }
@@ -128,6 +129,7 @@ function App() {
           <Route path="/admin-dashboard" element={<AdminDashboard />} />
           <Route path="/admin-salas" element={<AdminSalas />} />
           <Route path="/admin-pontuacao" element={<AdminPontuacao />} />
+          <Route path="/admin-punicoes" element={<AdminPunicoes />} />
           <Route path="/admin-log" element={<AdminLog />} />
           <Route path="/admin-lista-inscricoes" element={<AdminListaInscricoes />} />
           <Route path="/admin-momentos" element={<TelaMomentos equipe />} />

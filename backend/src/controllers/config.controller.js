@@ -27,7 +27,8 @@ function verificarManutencao(req, res, next) {
 async function getConfig(req, res) {
   const atual = await configuracao();
   res.set('Cache-Control', 'no-store');
-  res.json({ ...atual.toObject(), manutencao: atual.manutencao === true, fimInscricoes: fim, editalDisponivel: fs.existsSync(editais.geral), editalWoDisponivel: fs.existsSync(editais.wo) });
+  const { valoresPunicao: _valoresPunicao, ...publica } = atual.toObject();
+  res.json({ ...publica, manutencao: atual.manutencao === true, fimInscricoes: fim, editalDisponivel: fs.existsSync(editais.geral), editalWoDisponivel: fs.existsSync(editais.wo) });
 }
 async function updateConfig(req, res) {
   const atual = await configuracao();

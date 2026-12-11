@@ -49,7 +49,7 @@ async function consultarResultados(admin = false) {
   const porChave = new Map(podios.map(item => [item._id, item]));
   const lista = modalidades.map(({ submodalidades, ...mod }) => ({
     ...mod,
-    formatos: formatosDePodio({ submodalidades }).map(formato => {
+    formatos: formatosDePodio({ slug: mod.slug, submodalidades }).map(formato => {
       const podio = porChave.get(`${mod._id}:${formato.chave}`);
       return { ...formato, versao: podio?.versao || 0,
         posicoes: (podio?.posicoes || vazias).map(id => id ? salasPorId.get(String(id)) || null : null) };
@@ -123,7 +123,8 @@ exports.salvarPodio = rota(async (req, res) => {
     await Controle.updateOne({ _id: 'vagas' }, { $inc: { versao: 1 } }, { session });
     const modalidade = await Modalidade.findById(modalidadeId).session(session).lean();
     if (!modalidade) falha(404, 'Modalidade não encontrada.');
-    if (!formatosDePodio(modalidade).some(item => item.chave === formato)) falha(400, 'Selecione um formato dessa modalidade.');
+    const formatoSelecionado = formatosDePodio(modalidade).find(item => item.chave === formato);
+    if (!formatoSelecionado) falha(400, 'Selecione um formato dessa modalidade.');
     const id = `${modalidadeId}:${formato}`;
     const anterior = await Podio.findById(id).session(session).lean();
     const antigasPosicoes = (anterior?.posicoes || vazias).map(posicao => posicao ? String(posicao) : null);
@@ -132,6 +133,7 @@ exports.salvarPodio = rota(async (req, res) => {
     const ids = [...new Set([...antigasPosicoes, ...novasPosicoes].filter(Boolean))];
     const salas = await Sala.find({ _id: { $in: ids } }).session(session);
     if (salas.length !== ids.length) falha(400, 'Uma das salas selecionadas não existe mais.');
+    const motivo = formato === chaveGeral ? modalidade.nome : `${modalidade.nome} · ${formatoSelecionado.nome}`;
     const lugares = (lista, sala) => lista.flatMap((posicao, i) => posicao === String(sala._id) ? [i] : []);
     for (const sala of salas) {
       const antes = lugares(antigasPosicoes, sala);
@@ -139,7 +141,6 @@ exports.salvarPodio = rota(async (req, res) => {
       if (antes.join() === depois.join()) continue;
       const movimentos = sala.movimentosPontuacao || [];
       const descontar = movimentos.filter(item => item.podio === id).reduce((total, item) => total + item.pontos, 0);
-      const motivo = formato === chaveGeral ? modalidade.nome : `${modalidade.nome} · ${formato}`;
       const novos = depois.map(i => ({ podio: id, colocacao: i + 1, pontos: pontosPorLugar[i] || 0, motivo })).filter(item => item.pontos);
       const total = sala.pontos - descontar + novos.reduce((soma, item) => soma + item.pontos, 0);
       if (!Number.isSafeInteger(total)) falha(400, 'A pontuação final é grande demais.');
@@ -148,7 +149,7 @@ exports.salvarPodio = rota(async (req, res) => {
       await sala.save({ session });
     }
     await Podio.updateOne({ _id: id }, { $set: { modalidadeId, formato, posicoes: novasPosicoes, versao: versao + 1 } }, { upsert: true, session });
-    await registrar(req, `Atualizou o pódio de ${modalidade.nome}${formato === chaveGeral ? '' : ` · ${formato}`}.`, session);
+    await registrar(req, `Atualizou o pódio de ${motivo}.`, session);
   });
   res.json(await consultarResultados(true));
 });

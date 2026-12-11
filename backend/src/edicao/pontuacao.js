@@ -7,8 +7,17 @@ const semCamisa = new Set(['3ADS', '2BDS']);
 
 function formatosDePodio(modalidade) {
   const opcoes = modalidade.submodalidades || [];
-  if (opcoes.length < 2) return [{ chave: chaveGeral, nome: 'Geral' }];
-  return opcoes.map(({ nome, isPrincipal }) => ({ chave: nome, nome, principal: isPrincipal === true }))
+  const futmesa = modalidade.slug === 'futmesa' && opcoes.some(opcao => opcao.nome === 'Individual');
+  if (!futmesa && opcoes.length < 2) return [{ chave: chaveGeral, nome: 'Geral' }];
+  return opcoes.flatMap(({ nome, isPrincipal }) => {
+    const formato = { chave: nome, nome, principal: isPrincipal === true };
+    if (!futmesa || nome !== 'Individual') return [formato];
+    // A chave antiga já é usada pelo pódio masculino e por seus lançamentos no ranking.
+    return [
+      { ...formato, nome: 'Individual · Masculino' },
+      { ...formato, chave: 'Individual · Feminino', nome: 'Individual · Feminino' }
+    ];
+  })
     .sort((a, b) => Number(b.principal) - Number(a.principal));
 }
 

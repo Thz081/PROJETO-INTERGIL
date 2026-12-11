@@ -134,7 +134,9 @@ exports.updateModalidade = rota(async (req, res) => {
     if (!atual) erro(404, 'Modalidade não encontrada.');
     const dados = campos(req.body, atual);
     if (dados.submodalidades) {
-      const formatos = new Set(formatosDePodio(dados).map(item => item.chave));
+      const chaves = formatosDePodio({ slug: atual.slug, submodalidades: dados.submodalidades }).map(item => item.chave);
+      const formatos = new Set(chaves);
+      if (formatos.size !== chaves.length) erro(400, 'Use nomes distintos dos formatos de pódio da modalidade.');
       const podios = await Podio.find({ modalidadeId: id, formato: { $nin: [...formatos] } }).select('posicoes').session(session).lean();
       if (podios.some(podio => podio.posicoes.some(Boolean)))
         erro(409, 'Mantenha os formatos que têm um pódio publicado.');

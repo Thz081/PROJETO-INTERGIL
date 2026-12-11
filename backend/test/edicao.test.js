@@ -33,6 +33,12 @@ test('Free Fire mostra Mapa aberto primeiro e aceita os três formatos com conta
   assert.equal(validar(escolhas, ['125-0','125-1','125-2','117-0']).total, 2);
   assert.equal(formatosDePodio(modalidades.find(mod => mod.slug === 'free-fire'))[0].nome, 'Mapa aberto');
 });
+test('Kata tem um pódio geral e Cubo mágico tem um pódio para cada nível', () => {
+  const podios = slug => formatosDePodio(modalidades.find(mod => mod.slug === slug));
+  assert.deepEqual(podios('kata'), [{ chave: 'Karatê', nome: 'Geral', geral: true }]);
+  assert.deepEqual(podios('cubo-magico').map(item => item.nome), ['Iniciante', 'Intermediário']);
+  assert(podios('cubo-magico').every(item => !item.geral));
+});
 test('os 27 esportes e jogos oferecem as combinações previstas ao primeiro e ao terceiro ano', () => {
   const juntas = { basquete: 2, 'free-fire': 3, fifa: 2, rpg: 4 };
   const exclusivas = new Set(['kata', 'xadrez']);

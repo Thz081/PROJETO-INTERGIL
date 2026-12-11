@@ -37,8 +37,8 @@ export default function Resultados() {
               <div><p>{mod.categoria}</p><h2>{mod.nome}</h2><small>{temResultado ? 'Ver colocações' : 'Aguardando resultados'}</small></div>
             </summary>
             {mod.formatos.map(formato => <section className="pontuacao-podio" key={formato.chave}>
-              {formato.chave !== 'geral' && <h3>{formato.nome}{formato.principal && <small> · Principal</small>}</h3>}
-              <ol aria-label={`Pódio de ${mod.nome}${formato.chave === 'geral' ? '' : ' · '+formato.nome}`}>
+              {!formato.geral && <h3>{formato.nome}{formato.principal && <small> · Principal</small>}</h3>}
+              <ol aria-label={`Pódio de ${mod.nome}${formato.geral ? '' : ' · ' + formato.nome}`}>
                 {formato.posicoes.map((sala, i) => <li key={i}>
                   <span className="pontuacao-posicao">{i + 1}º</span>
                   {sala ? <Equipe sala={sala} link={config.rankingVisivel === true}/> : <span>Aguardando resultado</span>}

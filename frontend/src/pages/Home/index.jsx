@@ -39,22 +39,27 @@ export default function Home() {
           {config.fimInscricoes && <span>{encerrada ? 'Inscrições encerradas' :
             'Inscrições até ' + ultimoDiaInscricoes(config.fimInscricoes)}</span>}
         </div>
-        <section className="capa-edital" aria-labelledby="capa-edital-titulo">
-          <FaRegFilePdf className="capa-edital-icone" aria-hidden="true"/>
-          <div className="capa-edital-texto">
-            <h2 id="capa-edital-titulo">Edital geral de 2026</h2>
-            <p aria-live="polite">
-              {estadoConfig === 'carregando' ? 'Consultando disponibilidade…' :
-                estadoConfig === 'erro' ? 'Não foi possível consultar o edital.' :
-                  config.editalDisponivel ? 'Regulamento oficial do Intergil' : 'Aguardando publicação'}
-            </p>
-          </div>
-          {config.editalDisponivel && <a className="arm-botao arm-botao-contorno" href={apiURL + '/edital-geral'}>
-            <FaDownload aria-hidden="true"/> Baixar PDF
-          </a>}
-          {!config.editalDisponivel && estadoConfig === 'erro' &&
-            <button type="button" className="arm-botao arm-botao-contorno" onClick={refreshConfig}>Tentar novamente</button>}
-        </section>
+        {[
+          { rota: 'edital-geral', titulo: 'Edital geral de 2026', legenda: 'Regulamento oficial do Intergil', disponivel: config.editalDisponivel },
+          { rota: 'edital-wo', titulo: 'Edital geral de W.O.', legenda: 'Regulamento de W.O.', disponivel: config.editalWoDisponivel }
+        ].map(({ rota, titulo, legenda, disponivel }) => (
+          <section className="capa-edital" key={rota} aria-labelledby={rota + "-titulo"}>
+            <FaRegFilePdf className="capa-edital-icone" aria-hidden="true"/>
+            <div className="capa-edital-texto">
+              <h2 id={rota + "-titulo"}>{titulo}</h2>
+              <p aria-live="polite">
+                {estadoConfig === 'carregando' ? 'Consultando disponibilidade…' :
+                  estadoConfig === 'erro' ? 'Não foi possível consultar o edital.' :
+                    disponivel ? legenda : 'Aguardando publicação'}
+              </p>
+            </div>
+            {disponivel && <a className="arm-botao arm-botao-contorno" href={apiURL + '/' + rota}>
+              <FaDownload aria-hidden="true"/> Baixar PDF
+            </a>}
+            {!disponivel && estadoConfig === 'erro' &&
+              <button type="button" className="arm-botao arm-botao-contorno" onClick={refreshConfig}>Tentar novamente</button>}
+          </section>
+        ))}
       </div>
       <img className="capa-armoriar-cartaz" src={assetURL(config.logoUrl)}
         width="834" height="997" alt="Cartaz oficial do X Intergil com cavalo alado, sol e mandacaru" fetchPriority="high"/>

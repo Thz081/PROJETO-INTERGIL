@@ -91,7 +91,12 @@ export default function ModalidadeDetalhe() {
         </div>
         <div className="modalidade-acoes">
           <LinkDocumento url={opcao.edital} titulo="Edital" formato={opcao.nome}/>
-          <LinkDocumento url={opcao.chaveamento} titulo="Chaveamento" formato={opcao.nome}/>
+          {opcao.chaveamentosPorGenero ? <>
+            <LinkDocumento url={opcao.chaveamentosPorGenero.M} titulo="Chaveamento masculino" formato={opcao.nome}/>
+            <LinkDocumento url={opcao.chaveamentosPorGenero.F} titulo="Chaveamento feminino" formato={opcao.nome}/>
+            {opcao.chaveamento && opcao.chaveamento !== '#' &&
+              <LinkDocumento url={opcao.chaveamento} titulo="Chaveamento geral" formato={opcao.nome}/>}
+          </> : <LinkDocumento url={opcao.chaveamento} titulo="Chaveamento" formato={opcao.nome}/>}
         </div>
       </li>)}</ul>
     </section>}

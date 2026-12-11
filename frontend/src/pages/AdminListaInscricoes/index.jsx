@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FaFileExcel } from 'react-icons/fa';
 import api, { assetURL } from '../../api';
-import { escolhasDaModalidade, gerarRelatorio, nomeDaEscolha, normalizar, prepararCatalogo, turmaDe } from './relatorios';
+import { escolhasDaModalidade, gerarRelatorio, nomeDaEscolha, normalizar, prepararCatalogo, turmaDe, rotuloSexo } from './relatorios';
+import RelatorioWo from './RelatorioWo';
 import './style.css';
 
 export default function AdminListaInscricoes() {
@@ -11,6 +12,7 @@ export default function AdminListaInscricoes() {
   const [buscando, buscar] = useState(true);
   const [erro, setErro] = useState('');
   const [situacao, setSituacao] = useState('todos');
+  const [sexo, setSexo] = useState('');
   const [turmaAtiva, setTurmaAtiva] = useState('');
   const [modalidadeAtiva, setModalidadeAtiva] = useState('');
   const [formatoAtivo, setFormatoAtivo] = useState('');
@@ -42,7 +44,7 @@ export default function AdminListaInscricoes() {
   const grupos = new Map();
   for (const aluno of alunos) {
     const turma = turmaDe(aluno);
-    if ((turmaAtiva && turma !== turmaAtiva) ||
+    if ((sexo && aluno.sexo !== sexo) || (turmaAtiva && turma !== turmaAtiva) ||
         (situacaoFiltro === 'inscritos' && !aluno.inscricao) ||
         (situacaoFiltro === 'pendentes' && aluno.inscricao)) continue;
     if (busca && !normalizar(aluno.nome + ' ' + aluno.n_inscricao).includes(busca)) continue;
@@ -63,7 +65,7 @@ export default function AdminListaInscricoes() {
       const XLSX = await import('xlsx');
       const { livro, arquivo } = gerarRelatorio(XLSX, {
         alunos: geral ? alunos : alunosSelecionados, catalogo, geral,
-        turmas: geral ? nomesDasTurmas : [...grupos.keys()], modalidade, formato: formatoAtivo, turmaAtiva
+        turmas: geral ? nomesDasTurmas : [...grupos.keys()], modalidade, formato: formatoAtivo, turmaAtiva, sexo
       });
       XLSX.writeFile(livro, arquivo);
     } catch { setErro('Não foi possível gerar o Excel. Tente novamente.'); }
@@ -82,6 +84,7 @@ export default function AdminListaInscricoes() {
       {' '}<button type="button" className="painel-secundario" onClick={carregar}>Tentar novamente</button>
     </>}</p>}
 
+    <RelatorioWo/>
     <section className="admin-card lista-gestao">
       <div className="lista-gestao-totais" aria-label="Totais de inscrição">
         <span><strong>{alunos.length}</strong> alunos ativos</span>
@@ -93,6 +96,16 @@ export default function AdminListaInscricoes() {
           <select value={turmaAtiva} onChange={e => setTurmaAtiva(e.target.value)}>
             <option value="">Todas as turmas</option>
             {nomesDasTurmas.map(nome => <option key={nome} value={nome}>{nome}{salas[nome] ? ' · ' + salas[nome].nome : ''}</option>)}
+          </select>
+        </label>
+        <label className="campo-painel">Sexo do aluno
+          <select value={sexo} onChange={e => {
+            setSexo(e.target.value);
+            if (e.target.value) setSituacao('inscritos');
+          }}>
+            <option value="">Todos</option>
+            <option value="F">{rotuloSexo('F')}</option>
+            <option value="M">{rotuloSexo('M')}</option>
           </select>
         </label>
         <label className="campo-painel">Situação

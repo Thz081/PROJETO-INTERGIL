@@ -4,6 +4,8 @@ const Modalidade = require('../models/modalidade.model');
 const Monitor = require('../models/monitor.model');
 const Aluno = require('../models/aluno.model');
 const LogAcao = require('../models/logAcao.model');
+const Inscricao = require('../models/inscricao.model');
+const { liberaListasEm, listasLiberadas, formatosAutorizados, linhasDeInscritos } = require('../edicao/listas-monitoria');
 
 function erro(status, message) {
   throw Object.assign(new Error(message), { status });
@@ -24,7 +26,7 @@ function rota(fn) {
 
 async function escopoMonitor(req, res, next) {
   const monitor = await Monitor.findById(req.user.id)
-    .select('modalidadesIds modalidadeId restricoesFormato alunoId matricula agrTv').lean();
+    .select('modalidadesIds modalidadeId restricoesFormato alunoId matricula agrTv todasModalidades').lean();
   if (!monitor) return res.status(401).json({ message: 'Sessão expirada. Entre novamente.' });
   if (monitor.alunoId && (req.user.alunoId !== String(monitor.alunoId) || req.user.versaoAcesso == null ||
       !await Aluno.exists({ _id: monitor.alunoId, n_inscricao: monitor.matricula,
@@ -38,9 +40,11 @@ async function escopoMonitor(req, res, next) {
       ? { _id: Number(monitor.modalidadeId) } : { slug: monitor.modalidadeId }).select('_id').lean();
     ids = legado ? [legado._id] : [];
   }
-  req.modalidadesMonitor = (ids || []).slice(0, 3);
+  req.modalidadesMonitor = monitor.todasModalidades === true
+    ? await Modalidade.distinct('_id')
+    : (ids || []).slice(0, 3);
   req.monitorAgrTv = monitor.agrTv === true;
-  req.formatosMonitor = new Map((monitor.restricoesFormato || []).map(item => [item.modalidadeId, item.formatos]));
+  req.formatosMonitor = new Map((monitor.todasModalidades === true ? [] : monitor.restricoesFormato || []).map(item => [item.modalidadeId, item.formatos]));
   next();
 }
 
@@ -137,35 +141,84 @@ const deleteHorario = rota(async (req, res) => {
   res.json({ message: 'Horário apagado.' });
 });
 
+const getListasInscritos = rota(async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const agora = Date.now();
+  const liberada = listasLiberadas(agora);
+  const { modalidade, formato } = req.query;
+
+  if (modalidade === undefined) {
+    const lista = await Modalidade.find({ _id: { $in: req.modalidadesMonitor } }).select('nome submodalidades.nome')
+      .collation({ locale: 'pt' }).sort('nome').lean();
+    return res.json({ liberaListasEm, agora, liberada, modalidades: lista.map(item => ({
+      id: item._id, nome: item.nome, formatos: formatosAutorizados(item, req.formatosMonitor.get(item._id))
+    })).filter(item => item.formatos.length) });
+  }
+  if (!liberada) erro(423, 'As listas serão liberadas em 3 de dezembro, às 7h30.');
+  if (typeof modalidade !== 'string' || (formato !== undefined && typeof formato !== 'string'))
+    erro(400, 'Selecione uma modalidade e um formato válidos.');
+
+  const id = modalidadePermitida(req, modalidade);
+  const item = await Modalidade.findById(id).select('nome submodalidades.nome').lean();
+  if (!item) erro(404, 'Modalidade não encontrada.');
+  const formatos = formatosAutorizados(item, req.formatosMonitor.get(id));
+  const selecionados = formato === undefined ? formatos : formatos.filter(opcao => opcao.codigo === formato);
+  if (!selecionados.length) erro(403, 'Este formato não está atribuído à sua monitoria.');
+
+  const inscricoes = await Inscricao.find({ modalidades: { $in: selecionados.map(opcao => opcao.codigo) } })
+    .select('aluno turmaOrigem modalidades').populate({ path: 'aluno', select: 'nome turma', match: { ativo: { $ne: false } } }).lean();
+  res.json({ modalidade: item.nome, formatos: selecionados.map(opcao => opcao.nome),
+    linhas: linhasDeInscritos(inscricoes, selecionados) });
+});
+
 const getModalidadesParaLinks = rota(async (req, res) => {
   const modalidades = await Modalidade.find({ _id: { $in: req.modalidadesMonitor } })
     .select('nome categoria linkEdital linkChaveamento submodalidades').sort('_id').lean();
   res.json(modalidades.map(modalidade => limitarVisao(req, modalidade)));
 });
 
-async function gravarLink(req, res, tipo, url) {
-  const { modId, subNome = 'Geral' } = req.body;
+async function gravarLink(req, res, tipo, url, urlAnterior) {
+  const { modId, subNome = 'Geral', generoChaveamento } = req.body;
   const id = modalidadePermitida(req, modId);
   if (!['edital', 'chaveamento'].includes(tipo)) erro(400, 'Escolha edital ou chaveamento.');
   if (typeof subNome !== 'string' || !subNome.trim()) erro(400, 'Escolha um formato.');
   autorizarFormato(req, id, subNome);
+  if (generoChaveamento !== undefined &&
+      (tipo !== 'chaveamento' || subNome === 'Geral' || !['M', 'F'].includes(generoChaveamento))) {
+    erro(400, 'Escolha o chaveamento masculino ou feminino de um formato.');
+  }
   const filtro = { _id: id };
+  const campoFormato = generoChaveamento ? 'chaveamentosPorGenero.' + generoChaveamento : tipo;
   let campo = tipo === 'edital' ? 'linkEdital' : 'linkChaveamento';
   if (subNome !== 'Geral') {
-    filtro['submodalidades.nome'] = subNome;
-    campo = 'submodalidades.$.' + tipo;
+    const formato = { nome: subNome };
+    if (generoChaveamento) formato[campoFormato] = { $exists: true };
+    if (urlAnterior !== undefined) formato[campoFormato] = urlAnterior;
+    filtro.submodalidades = { $elemMatch: formato };
+    campo = 'submodalidades.$.' + campoFormato;
+  } else if (urlAnterior !== undefined) {
+    filtro[campo] = urlAnterior;
   }
   const modalidade = await Modalidade.findOneAndUpdate(filtro, { $set: { [campo]: url } },
     { new: true, runValidators: true });
-  if (!modalidade) erro(404, 'Modalidade ou formato não encontrado.');
+  if (!modalidade) {
+    if (urlAnterior !== undefined) erro(409, 'O documento mudou. Abra novamente esta página antes de remover.');
+    erro(404, 'Modalidade ou formato não encontrado.');
+  }
   if (req.file) req.arquivoPublicado = true;
-  await registrar(req, `Atualizou ${tipo} de ${modalidade.nome} · ${subNome}`);
+  const genero = generoChaveamento ? ' · ' + (generoChaveamento === 'M' ? 'Masculino' : 'Feminino') : '';
+  await registrar(req, `${url === '#' ? 'Removeu' : 'Atualizou'} ${tipo} de ${modalidade.nome} · ${subNome}${genero}`);
   res.json({ modalidade: limitarVisao(req, modalidade.toObject()) });
 }
 
 const updateLink = rota(async (req, res) => {
   const valor = typeof req.body.url === 'string' ? req.body.url.trim() : '';
-  if (!valor || valor === '#') return gravarLink(req, res, req.body.tipoLink, '#');
+  if (!valor || valor === '#') {
+    const { urlAnterior } = req.body;
+    if (urlAnterior !== undefined && (typeof urlAnterior !== 'string' || !urlAnterior.trim() || urlAnterior === '#'))
+      erro(400, 'Selecione um documento publicado para remover.');
+    return gravarLink(req, res, req.body.tipoLink, '#', urlAnterior);
+  }
   let url;
   try { url = new URL(valor); }
   catch { erro(400, 'Informe um link HTTP ou HTTPS.'); }
@@ -179,6 +232,6 @@ const uploadDocumento = tipo => rota(async (req, res) => {
 });
 
 module.exports = {
-  escopoMonitor, getHorarios, addHorario, deleteHorario, editarHorario, getModalidadesParaLinks, updateLink,
+  escopoMonitor, getHorarios, addHorario, deleteHorario, editarHorario, getModalidadesParaLinks, getListasInscritos, updateLink,
   uploadEdital: uploadDocumento('edital'), uploadChaveamento: uploadDocumento('chaveamento')
 };

@@ -35,6 +35,7 @@ jobs:
           docker compose exec -T api node - < backend/test/monitoria.integracao.cjs
           docker compose exec -T api node - < backend/test/pontuacao.integracao.cjs
           docker compose exec -T api node - < backend/test/momentos.integracao.cjs
+          docker compose exec -T api node - < backend/test/punicoes.integracao.cjs
           MONGO_URI=mongodb+srv://exemplo.invalid/intergil2026 INTERGIL_VERSAO="$GITHUB_SHA" docker compose -f compose.vps.yaml config --quiet
 
       - name: Guardar imagens verificadas

@@ -7,18 +7,37 @@ const documentos = {
   chaveamento: { nome: 'Chaveamento', campo: 'linkChaveamento' }
 };
 
-function PublicarDocumento({ tipo, modalidade, formato, publicado, atualizar }) {
+const generos = { M: 'masculino', F: 'feminino' };
+
+function PublicarDocumento({ tipo, modalidade, formato, genero, publicado, atualizar }) {
   const [arquivos, selecionar] = useState([]);
   const [link, definirLink] = useState('');
-  const [ocupado, ocupar] = useState(false);
+  const [ocupado, ocupar] = useState('');
   const [progresso, setProgresso] = useState(null);
   const [retorno, responder] = useState(null);
-  const rotulo = documentos[tipo].nome;
+  const rotulo = documentos[tipo].nome + (genero ? ' ' + generos[genero] : '');
+  const destino = { modId: modalidade, subNome: formato, tipoLink: tipo, generoChaveamento: genero };
+  const temPublicado = Boolean(publicado && publicado !== '#');
+
+  async function remover() {
+    if (ocupado || !temPublicado || !window.confirm(`Remover ${rotulo.toLowerCase()} publicado em ${formato}?`)) return;
+    ocupar('removendo');
+    responder(null);
+    try {
+      await api.post('/monitor/links', { ...destino, url: '#', urlAnterior: publicado });
+      atualizar(modalidade, formato, tipo, '#', genero);
+      responder({ mensagem: rotulo + ' removido.' });
+    } catch (falha) {
+      responder({ erro: true, mensagem: falha.response?.data?.message || 'Não foi possível remover. Tente novamente.' });
+    } finally {
+      ocupar('');
+    }
+  }
 
   async function salvar(evento) {
     evento.preventDefault();
     if (ocupado || (!arquivos.length && !link.trim())) return;
-    ocupar(true);
+    ocupar('publicando');
     responder(null);
     try {
       let resposta;
@@ -26,42 +45,47 @@ function PublicarDocumento({ tipo, modalidade, formato, publicado, atualizar }) 
         const dados = new FormData();
         dados.set('modId', modalidade);
         dados.set('subNome', formato);
+        if (genero) dados.set('generoChaveamento', genero);
         dados.set(tipo, arquivos[0]);
         setProgresso(0);
         resposta = await api.post('/monitor/upload-' + tipo, dados, {
           onUploadProgress: e => { if (e.total) setProgresso(Math.round(e.loaded * 100 / e.total)); }
         });
       } else {
-        resposta = await api.post('/monitor/links', { modId: modalidade, subNome: formato, tipoLink: tipo, url: link.trim() });
+        resposta = await api.post('/monitor/links', { ...destino, url: link.trim() });
       }
       const atualizada = resposta.data.modalidade;
+      const opcao = atualizada.submodalidades?.find(opcao => opcao.nome === formato);
       const url = formato === 'Geral' ? atualizada[documentos[tipo].campo]
-        : atualizada.submodalidades.find(opcao => opcao.nome === formato)?.[tipo];
-      atualizar(modalidade, formato, tipo, url);
+        : genero ? opcao?.chaveamentosPorGenero?.[genero] : opcao?.[tipo];
+      atualizar(modalidade, formato, tipo, url, genero);
       selecionar([]);
       definirLink('');
       responder({ mensagem: rotulo + ' publicado.' });
     } catch (falha) {
       responder({ erro: true, mensagem: falha.response?.data?.message || 'Não foi possível publicar. Tente novamente.' });
     } finally {
-      ocupar(false);
+      ocupar('');
       setProgresso(null);
     }
   }
 
   return <form className="admin-card" onSubmit={salvar}>
     <h3>{rotulo}</h3>
-    {publicado && publicado !== '#' && <p>
+    {temPublicado && <div className="painel-linha">
       <a className="painel-link" href={assetURL(publicado)} target="_blank" rel="noreferrer">Abrir {rotulo.toLowerCase()} publicado</a>
-    </p>}
+      <button type="button" className="painel-secundario" onClick={remover} disabled={Boolean(ocupado)}>
+        {ocupado === 'removendo' ? 'Removendo…' : `Remover ${rotulo.toLowerCase()}`}
+      </button>
+    </div>}
     <div className="painel-campos">
-      <ArquivoCampo titulo={`PDF do ${rotulo.toLowerCase()}`} tipo="pdf" arquivos={arquivos} selecionar={selecionar} disabled={ocupado}/>
+      <ArquivoCampo titulo={`PDF do ${rotulo.toLowerCase()}`} tipo="pdf" arquivos={arquivos} selecionar={selecionar} disabled={Boolean(ocupado)}/>
       <label className="campo-painel">Link externo do {rotulo.toLowerCase()}
-        <input type="url" value={link} disabled={ocupado || arquivos.length > 0}
+        <input type="url" value={link} disabled={Boolean(ocupado) || arquivos.length > 0}
           placeholder="https://" onChange={evento => definirLink(evento.target.value)}/>
       </label>
-      <button type="submit" className="painel-primario" disabled={ocupado || (!arquivos.length && !link.trim())}>
-        {ocupado ? 'Publicando…' : `Publicar ${rotulo.toLowerCase()}`}
+      <button type="submit" className="painel-primario" disabled={Boolean(ocupado) || (!arquivos.length && !link.trim())}>
+        {ocupado === 'publicando' ? 'Publicando…' : `Publicar ${rotulo.toLowerCase()}`}
       </button>
     </div>
     {progresso !== null && <progress value={progresso} max={100} aria-label={`Envio de ${rotulo.toLowerCase()}`}/>}
@@ -88,12 +112,15 @@ export default function MonitorLinks() {
 
   const modalidade = modalidades.find(item => String(item._id) === modId);
   const alvo = formato === 'Geral' ? modalidade : modalidade?.submodalidades.find(item => item.nome === formato);
-  function atualizar(id, destino, tipo, url) {
+  function atualizar(id, destino, tipo, url, genero) {
     setModalidades(lista => lista.map(item => {
       if (String(item._id) !== id) return item;
       if (destino === 'Geral') return { ...item, [documentos[tipo].campo]: url };
-      return { ...item, submodalidades: item.submodalidades.map(opcao =>
-        opcao.nome === destino ? { ...opcao, [tipo]: url } : opcao) };
+      return { ...item, submodalidades: item.submodalidades.map(opcao => {
+        if (opcao.nome !== destino) return opcao;
+        if (!genero) return { ...opcao, [tipo]: url };
+        return { ...opcao, chaveamentosPorGenero: { ...opcao.chaveamentosPorGenero, [genero]: url } };
+      }) };
     }));
   }
 
@@ -125,9 +152,17 @@ export default function MonitorLinks() {
       </div>
     </section>}
     {alvo && <div className="painel-grade painel-documentos">
-      {Object.entries(documentos).map(([tipo, config]) => <PublicarDocumento key={modId + '/' + formato + '/' + tipo}
-        tipo={tipo} modalidade={modId} formato={formato} atualizar={atualizar}
-        publicado={alvo[formato === 'Geral' ? config.campo : tipo]}/>)}
+      {Object.entries(documentos).filter(([tipo]) => tipo !== 'chaveamento' || !alvo.chaveamentosPorGenero ||
+        (alvo.chaveamento && alvo.chaveamento !== '#')).map(([tipo, config]) => (
+        <PublicarDocumento key={modId + '/' + formato + '/' + tipo}
+          tipo={tipo} modalidade={modId} formato={formato} atualizar={atualizar}
+          publicado={alvo[formato === 'Geral' ? config.campo : tipo]}/>
+      ))}
+      {alvo.chaveamentosPorGenero && Object.keys(generos).map(genero => (
+        <PublicarDocumento key={modId + '/' + formato + '/' + genero}
+          tipo="chaveamento" genero={genero} modalidade={modId} formato={formato} atualizar={atualizar}
+          publicado={alvo.chaveamentosPorGenero[genero]}/>
+      ))}
     </div>}
   </>;
 }

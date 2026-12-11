@@ -33,7 +33,14 @@ async function testar() {
   const salvar = (posicoes, versao, formato = 'Feminino') =>
     chamar('/admin/pontuacao/podios/101','PUT',{formato,posicoes,versao},true);
   const vencedor = [Olympus._id, Monarcas._id, Valhalla._id];
-  assert.equal((await salvar([Olympus._id, Olympus._id, null],0))[0],400);
+  const dupla = [Olympus._id, Olympus._id, null];
+  assert.equal((await salvar(dupla,0,'Masculino'))[0],200);
+  assert.equal((await extrato()).sala.pontos,1600);
+  assert.deepEqual((await extrato()).movimentos.filter(item => item.colocacao).map(item => item.colocacao).sort(),[1,2]);
+  assert.equal((await salvar([null, Olympus._id, null],1,'Masculino'))[0],200);
+  assert.equal((await extrato()).sala.pontos,1100);
+  assert.equal((await salvar([null,null,null],2,'Masculino'))[0],200);
+  assert.equal((await extrato()).sala.pontos,800);
   assert.equal((await salvar(vencedor,0,'Qualquer'))[0],400);
   const [salvo,pontos] = await salvar(vencedor,0);
   assert.equal(salvo,200);

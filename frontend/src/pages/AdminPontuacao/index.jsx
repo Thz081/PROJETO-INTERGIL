@@ -15,7 +15,7 @@ function FormularioPodio({ modalidade, formato, salas, valores, salvar, ocupado 
     salvar(modalidade, formato, posicoes.map(id => id || null));
   }} className="pontuacao-formato">
     <fieldset disabled={ocupado}>
-      <legend>{formato.chave === 'geral' ? modalidade.nome : formato.nome}{formato.principal && <small> Principal</small>}</legend>
+      <legend>{formato.geral ? modalidade.nome : formato.nome}{formato.principal && <small> Principal</small>}</legend>
       <div className="pontuacao-lugares">
         {valores.map((pontos, indice) => <label className="campo-painel" key={pontos}>
           <span>{indice + 1}º lugar <small>{pontos} pts</small></span>

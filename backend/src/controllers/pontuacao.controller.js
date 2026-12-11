@@ -4,7 +4,7 @@ const Modalidade = require('../models/modalidade.model');
 const Podio = require('../models/podio.model');
 const LogAcao = require('../models/logAcao.model');
 const { Controle } = require('../edicao/iniciar');
-const { formatosDePodio, pontosPorLugar, chaveGeral } = require('../edicao/pontuacao');
+const { formatosDePodio, pontosPorLugar } = require('../edicao/pontuacao');
 const { configuracao } = require('./config.controller');
 
 const camposSala = 'nome turma logo_url pontos';
@@ -133,7 +133,7 @@ exports.salvarPodio = rota(async (req, res) => {
     const ids = [...new Set([...antigasPosicoes, ...novasPosicoes].filter(Boolean))];
     const salas = await Sala.find({ _id: { $in: ids } }).session(session);
     if (salas.length !== ids.length) falha(400, 'Uma das salas selecionadas não existe mais.');
-    const motivo = formato === chaveGeral ? modalidade.nome : `${modalidade.nome} · ${formatoSelecionado.nome}`;
+    const motivo = formatoSelecionado.geral ? modalidade.nome : `${modalidade.nome} · ${formatoSelecionado.nome}`;
     const lugares = (lista, sala) => lista.flatMap((posicao, i) => posicao === String(sala._id) ? [i] : []);
     for (const sala of salas) {
       const antes = lugares(antigasPosicoes, sala);

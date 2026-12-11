@@ -2,6 +2,9 @@ name: intergil2026
 
 services:
   api:
+    networks:
+      default:
+        aliases: [intergil-api-interno]
     image: ghcr.io/thz081/intergil-api:${INTERGIL_VERSAO:?Defina INTERGIL_VERSAO no .env}
     restart: unless-stopped
     environment:

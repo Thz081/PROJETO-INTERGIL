@@ -32,6 +32,8 @@ jobs:
           curl --fail --silent --show-error http://127.0.0.1:18086/api/modalidades | node -e '
             const itens = JSON.parse(require("node:fs").readFileSync(0));
             if (!itens.some(item => item.slug === "mobile-legends")) process.exit(1);'
+          docker run --rm --add-host intergil-intergilstack-mf9wv9-api-1:127.0.0.2 intergil2026-web nginx -T > /tmp/intergil-nginx-legado.txt
+          grep -F 'server intergil-intergilstack-mf9wv9-api-1:3001 resolve;' /tmp/intergil-nginx-legado.txt
           curl --fail --silent --show-error --output /dev/null http://127.0.0.1:18086/login-monitor
           curl --fail --silent --show-error --output /dev/null http://127.0.0.1:18086/images/gravuras/banners/futsal.webp
           docker compose exec -T api node - < backend/test/monitoria.integracao.cjs

@@ -1,0 +1,12 @@
+#!/bin/sh
+
+INTERGIL_API_DNS=intergil-api-interno
+
+# O projeto já publicado no Dokploy também precisa funcionar com o Compose anterior.
+api_dokploy=intergil-intergilstack-mf9wv9-api-1
+if ! getent hosts "$INTERGIL_API_DNS" >/dev/null 2>&1 &&
+   getent hosts "$api_dokploy" >/dev/null 2>&1; then
+    INTERGIL_API_DNS="$api_dokploy"
+fi
+
+export INTERGIL_API_DNS

@@ -13,7 +13,10 @@ services:
       timeout: 5s
       retries: 30
   api:
-    networks: [banco-interno, site]
+    networks:
+      banco-interno: {}
+      site:
+        aliases: [intergil-api-interno]
     build: ./backend
     image: ${COMPOSE_PROJECT_NAME:-intergil2026}-api
     restart: unless-stopped

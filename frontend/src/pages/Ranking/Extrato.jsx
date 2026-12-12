@@ -30,8 +30,15 @@ export default function Extrato() {
       </dl>
       <h2>Lançamentos</h2>
       {dados.movimentos.length ? <ul className="pontuacao-movimentos">{dados.movimentos.map(item => <li key={item._id}>
-        <div><strong>{item.motivo}</strong><small>{item.colocacao && `${item.colocacao}º lugar · `}{data.format(new Date(item.registradoEm))}</small></div>
-        <strong className={item.pontos < 0 ? 'pontos-descontados' : 'pontos-recebidos'}>{item.pontos > 0 && '+'}{item.pontos} pts</strong>
+        <div>
+          <strong>{item.motivo}</strong>
+          <small>
+            {item.colocacao && `${item.colocacao}º lugar · `}
+            {item.tipo === 'punicao' && item.quantidade > 1 && `${item.quantidade} ocorrências · `}
+            {data.format(new Date(item.registradoEm))}
+          </small>
+        </div>
+        <strong className={item.tipo === 'punicao' || item.pontos < 0 ? 'pontos-descontados' : 'pontos-recebidos'}>{item.pontos > 0 && '+'}{item.pontos} pts</strong>
       </li>)}</ul> : <p>Esta sala ainda não tem lançamentos.</p>}
     </>}
   </section>;

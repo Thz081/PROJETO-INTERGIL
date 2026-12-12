@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const { chaves, modos } = require('../edicao/punicoes');
 
-// Fica fora de movimentosPontuacao para não aparecer no extrato público.
+// O extrato lê o desconto daqui, sem gravar outro movimento no saldo.
 const schema = new mongoose.Schema({
   sala: { type: mongoose.Schema.Types.ObjectId, ref: 'Sala', required: true, index: true },
   nivel: { type: String, enum: chaves, required: true },

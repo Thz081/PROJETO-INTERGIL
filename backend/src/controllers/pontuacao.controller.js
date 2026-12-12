@@ -2,9 +2,11 @@ const mongoose = require('mongoose');
 const Sala = require('../models/sala.model');
 const Modalidade = require('../models/modalidade.model');
 const Podio = require('../models/podio.model');
+const Punicao = require('../models/punicao.model');
 const LogAcao = require('../models/logAcao.model');
 const { Controle } = require('../edicao/iniciar');
 const { formatosDePodio, pontosPorLugar } = require('../edicao/pontuacao');
+const { nomeNivel } = require('../edicao/punicoes');
 const { configuracao } = require('./config.controller');
 
 const camposSala = 'nome turma logo_url pontos';
@@ -69,12 +71,30 @@ exports.rankingPublico = rota(async (_req, res) => {
 exports.extratoPublico = rota(async (req, res) => {
   await exigirRankingVisivel();
   validarSalaId(req.params.id);
-  const sala = await Sala.findById(req.params.id).select(camposSala + ' movimentosPontuacao').lean();
+  // Lê o saldo e as punições no mesmo instante, inclusive durante um recálculo.
+  const [sala] = await Sala.aggregate([
+    { $match: { _id: new mongoose.Types.ObjectId(req.params.id) } },
+    { $lookup: {
+      from: Punicao.collection.name,
+      localField: '_id',
+      foreignField: 'sala',
+      pipeline: [{ $project: { nivel: 1, quantidade: 1, pontosDescontados: 1, createdAt: 1 } }],
+      as: 'punicoes'
+    } },
+    { $project: { nome: 1, turma: 1, logo_url: 1, pontos: 1, movimentosPontuacao: 1, punicoes: 1 } }
+  ]).readConcern('snapshot');
   if (!sala) falha(404, 'Sala não encontrada.');
-  const { movimentosPontuacao = [], ...resumo } = sala;
+  const { movimentosPontuacao = [], punicoes, ...resumo } = sala;
   const movimentos = movimentosPontuacao.map(({ _id, motivo, pontos, registradoEm, colocacao }) => ({
     _id, motivo, pontos, registradoEm, colocacao
-  })).sort((a, b) => new Date(b.registradoEm) - new Date(a.registradoEm));
+  }));
+  for (const { _id, nivel, quantidade, pontosDescontados, createdAt } of punicoes) {
+    movimentos.push({
+      _id, tipo: 'punicao', motivo: `Punição ${nomeNivel(nivel).toLowerCase()}`,
+      pontos: -pontosDescontados, registradoEm: createdAt, quantidade
+    });
+  }
+  movimentos.sort((a, b) => new Date(b.registradoEm) - new Date(a.registradoEm));
   const adicionados = movimentos.reduce((total, item) => total + Math.max(0, item.pontos), 0);
   const descontados = movimentos.reduce((total, item) => total - Math.min(0, item.pontos), 0);
   res.json({ sala: resumo, adicionados, descontados, movimentos });

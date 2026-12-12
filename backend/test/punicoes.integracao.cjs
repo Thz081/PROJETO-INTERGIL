@@ -30,7 +30,9 @@ async function testar() {
   const wardens = inicial.salas.find(sala => sala.nome === 'Wardens');
   const base = wardens.pontos;
   const caminho = '/ranking/salas/' + wardens._id;
-  const extratoAntes = (await chamar(caminho, 'GET', undefined, false))[1];
+  const extrato = async () => (await chamar(caminho, 'GET', undefined, false))[1];
+  const extratoAntes = await extrato();
+  const punicoesNoExtrato = dados => dados.movimentos.filter(item => item.tipo === 'punicao');
   const saldo = async () => (await chamar('/admin/punicoes'))[1].salas.find(sala => sala._id === wardens._id).pontos;
   const aplicar = dados => chamar('/admin/punicoes', 'POST', { salaId: wardens._id, ...dados });
   const valores = valores => chamar('/admin/punicoes/valores', 'PUT', { valores });
@@ -42,6 +44,9 @@ async function testar() {
 
   assert.equal((await aplicar({ quantidades: { leve: 2 }, descricao: 'Atraso na abertura', operacao: 'leves' }))[0], 200);
   assert.equal(await saldo(), base);
+  const punicaoSemDesconto = punicoesNoExtrato(await extrato());
+  assert.equal(punicaoSemDesconto.length, 1);
+  assert.equal(punicaoSemDesconto[0].pontos, 0);
   assert.equal((await valores({ leve: 50 }))[0], 200);
   assert.equal(await saldo(), base - 100);
 
@@ -57,14 +62,29 @@ async function testar() {
   assert.equal(daSala.find(item => item.nivel === 'leve').descricao, 'Atraso na abertura');
   assert.equal(daSala.find(item => item.nivel === 'grave').pontosDescontados, 200);
 
-  const extratoDepois = (await chamar(caminho, 'GET', undefined, false))[1];
-  assert.deepEqual(extratoDepois.movimentos, extratoAntes.movimentos);
+  const extratoDepois = await extrato();
+  const linhas = punicoesNoExtrato(extratoDepois);
+  assert.equal(linhas.length, 2);
+  const [grave, leve] = linhas;
+  assert.deepEqual([grave.motivo, grave.quantidade, grave.pontos], ['Punição grave', 1, -200]);
+  assert.deepEqual([leve.motivo, leve.quantidade, leve.pontos], ['Punição leve', 2, -100]);
+  assert.deepEqual(Object.keys(leve).sort(), ['_id', 'motivo', 'pontos', 'quantidade', 'registradoEm', 'tipo']);
+  assert.deepEqual(extratoDepois.movimentos.filter(item => item.tipo !== 'punicao'), extratoAntes.movimentos);
+  assert.equal(extratoDepois.adicionados, extratoAntes.adicionados);
+  assert.equal(extratoDepois.descontados, extratoAntes.descontados + 300);
   assert.equal(extratoDepois.sala.pontos, base - 300);
+  assert.equal(extratoDepois.adicionados - extratoDepois.descontados, extratoDepois.sala.pontos);
+
+  const outraSala = inicial.salas.find(sala => sala._id !== wardens._id);
+  const [, outroExtrato] = await chamar('/ranking/salas/' + outraSala._id, 'GET', undefined, false);
+  assert.deepEqual(punicoesNoExtrato(outroExtrato), []);
 
   assert.equal((await chamar('/admin/punicoes/' + daSala.find(item => item.nivel === 'leve')._id, 'DELETE'))[0], 200);
   assert.equal(await saldo(), base - 200);
+  assert.deepEqual(punicoesNoExtrato(await extrato()), [grave]);
   assert.equal((await chamar('/admin/punicoes/' + daSala.find(item => item.nivel === 'grave')._id, 'DELETE'))[0], 200);
   assert.equal(await saldo(), base);
+  assert.deepEqual(await extrato(), extratoAntes);
   assert.equal((await valores({ leve: 0, grave: 0 }))[0], 200);
   console.log('Punições por nível, valores fixos, recálculo, repetição, desfazer e extrato público conferidos.');
 }

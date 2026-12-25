@@ -4,7 +4,7 @@ A aplicação usa React com JavaScript e Vite, uma API Express e um MongoDB com 
 
 ## Subir na VPS com GHCR e Atlas
 
-O Silvio recebe `compose.vps.yaml`, `.env.example` e o SHA completo da versão publicado no GitHub Actions. O Compose usa `ghcr.io/thz081/intergil-web` e `ghcr.io/thz081/intergil-api`. As duas imagens têm a mesma tag e foram montadas para `linux/amd64`. Em atualizações que usam o mesmo Compose, altere a tag no `.env` e repita os comandos. Para voltar, use o Compose e o SHA da versão anterior.
+O Silvio recebe `compose.vps.yaml`, `.env.example` e o SHA completo da versão publicado no GitHub Actions. O Compose usa `ghcr.io/tacyohenrique/intergil-web` e `ghcr.io/tacyohenrique/intergil-api`. As duas imagens têm a mesma tag e foram montadas para `linux/amd64`. Em atualizações que usam o mesmo Compose, altere a tag no `.env` e repita os comandos. Para voltar, use o Compose e o SHA da versão anterior.
 
 1. No Atlas, autorize o IP público de saída da VPS em **Network Access** e crie um usuário da aplicação com acesso de leitura e escrita ao banco `intergil2026`. Copie a string de conexão do próprio Atlas. A API usa `intergil2026`. A coleção antiga permanece na base `test`.
 2. Na VPS, execute `umask 077` e `cp .env.example .env` apenas na primeira instalação. No `.env`, preencha `MONGO_URI` com a string do Atlas, `INTERGIL_VERSAO` com o SHA e `JWT_SECRET` com o resultado de `openssl rand -hex 48`. Use um canal privado para a URI. O ZIP de entrega acompanha apenas o modelo de variáveis.

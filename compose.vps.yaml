@@ -5,7 +5,7 @@ services:
     networks:
       default:
         aliases: [intergil-api-interno]
-    image: ghcr.io/thz081/intergil-api:${INTERGIL_VERSAO:?Defina INTERGIL_VERSAO no .env}
+    image: ghcr.io/tacyohenrique/intergil-api:${INTERGIL_VERSAO:?Defina INTERGIL_VERSAO no .env}
     restart: unless-stopped
     environment:
       NODE_ENV: production
@@ -22,7 +22,7 @@ services:
       retries: 15
 
   processador-momentos:
-    image: ghcr.io/thz081/intergil-api:${INTERGIL_VERSAO:?Defina INTERGIL_VERSAO no .env}
+    image: ghcr.io/tacyohenrique/intergil-api:${INTERGIL_VERSAO:?Defina INTERGIL_VERSAO no .env}
     command: ["node", "src/edicao/processar-momentos.js"]
     restart: unless-stopped
     init: true
@@ -38,7 +38,7 @@ services:
         condition: service_healthy
 
   web:
-    image: ghcr.io/thz081/intergil-web:${INTERGIL_VERSAO:?Defina INTERGIL_VERSAO no .env}
+    image: ghcr.io/tacyohenrique/intergil-web:${INTERGIL_VERSAO:?Defina INTERGIL_VERSAO no .env}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${INTERGIL_PORT:-8086}:80"
